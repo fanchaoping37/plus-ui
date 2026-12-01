@@ -20,11 +20,13 @@
         </el-table-column>
         <el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="row.status === 'ENABLED' ? 'success' : 'info'">{{ row.status }}</el-tag></template></el-table-column>
         <el-table-column label="Message-Authenticator" width="170"><template #default="{ row }"><el-tag :type="row.requireAccessMessageAuthenticator ? 'success' : 'warning'">{{ row.requireAccessMessageAuthenticator ? '强制校验' : '未强制' }}</el-tag></template></el-table-column>
+        <el-table-column label="CoA 能力" width="120"><template #default="{ row }"><el-tag :type="row.coaCapabilityProfile?.enabled ? 'success' : 'info'">{{ row.coaCapabilityProfile?.enabled ? '已启用' : '关闭' }}</el-tag></template></el-table-column>
         <el-table-column label="配置版本" prop="configVersion" width="100" />
-        <el-table-column label="操作" fixed="right" width="300">
+        <el-table-column label="操作" fixed="right" width="390">
           <template #default="{ row }">
             <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary"  :disabled="!canManageNas(row)" @click="generateSecret(row)">生成 Secret</el-button>
             <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary"  :disabled="!canManageNas(row)" @click="openRotate(row)">轮换 Secret</el-button>
+            <el-button v-hasPermi="['aaa:nas:coa-profile:edit']" link type="primary" :disabled="!canManageNas(row)" @click="openCoaProfile(row)">CoA 能力</el-button>
             <el-button v-hasPermi="['aaa:nas:edit']" link type="warning"  :disabled="!canManageNas(row)" @click="toggleStatus(row)">{{ row.status === 'ENABLED' ? '停用' : '启用' }}</el-button>
           </template>
         </el-table-column>
@@ -61,6 +63,23 @@
       <template #footer><el-button @click="createVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="submitCreate">创建 NAS</el-button></template>
     </el-dialog>
 
+    <el-dialog v-model="coaProfileVisible" title="NAS RFC 5176 CoA 能力配置" width="680px" destroy-on-close>
+      <el-alert title="能力声明按 NAS 固件版本绑定。未核验能力必须保持关闭；保存使用 NAS configVersion 与 Profile version 双重乐观锁。" type="warning" :closable="false" class="mb-3" />
+      <el-form label-width="190px">
+        <el-form-item label="Profile 版本"><el-input-number v-model="coaProfileForm.profileVersion" :min="2" :max="2147483647" disabled /></el-form-item>
+        <el-form-item label="已核验固件版本"><el-input v-model="coaProfileForm.firmwareVersion" maxlength="128" placeholder="填写设备实际运行的固件版本" /></el-form-item>
+        <el-form-item label="启用 CoA 能力"><el-switch v-model="coaProfileForm.enabled" /></el-form-item>
+        <el-divider content-position="left">标准 CoA 属性能力</el-divider>
+        <el-form-item label="支持 Session-Timeout"><el-switch v-model="coaProfileForm.sessionTimeoutSupported" /></el-form-item>
+        <el-form-item v-if="coaProfileForm.sessionTimeoutSupported" label="最大 Session-Timeout（秒）"><el-input-number v-model="coaProfileForm.maxSessionTimeoutSeconds" :min="1" :max="4294967295" /></el-form-item>
+        <el-form-item label="支持 Idle-Timeout"><el-switch v-model="coaProfileForm.idleTimeoutSupported" /></el-form-item>
+        <el-form-item v-if="coaProfileForm.idleTimeoutSupported" label="最大 Idle-Timeout（秒）"><el-input-number v-model="coaProfileForm.maxIdleTimeoutSeconds" :min="1" :max="4294967295" /></el-form-item>
+        <el-form-item label="Filter-Id 语义"><el-select v-model="coaProfileForm.filterIdSemantics" style="width: 100%"><el-option label="不支持" value="UNSUPPORTED" /><el-option label="完整集合替换" value="REPLACE_COMPLETE_SET" /></el-select></el-form-item>
+        <el-form-item v-if="coaProfileForm.filterIdSemantics === 'REPLACE_COMPLETE_SET'" label="最大 Filter-Id 数量"><el-input-number v-model="coaProfileForm.maxFilterIds" :min="1" :max="16" /></el-form-item>
+      </el-form>
+      <template #footer><el-button @click="coaProfileVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="submitCoaProfile">保存能力配置</el-button></template>
+    </el-dialog>
+
     <el-dialog v-model="secretVisible" title="RADIUS Shared Secret（仅显示一次）" width="600px" :close-on-click-modal="false">
       <el-alert title="请立即复制并安全配置到 NAS。关闭此窗口后，系统不会再次展示该明文。" type="warning" :closable="false" class="mb-3" />
       <el-input v-model="oneTimeSecret" readonly type="textarea" :rows="3" />
@@ -90,7 +109,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { changeNasMessageAuthenticator, changeNasStatus, createNasDevice, generateNasRadiusSecret, listNasDevices, replaceNasAddresses, rotateNasRadiusSecret, type NasAddress, type NasDevice, type NasDeviceCreate } from '@/api/aaa';
+import { changeNasCoaCapabilityProfile, changeNasMessageAuthenticator, changeNasStatus, createNasDevice, generateNasRadiusSecret, listNasDevices, replaceNasAddresses, rotateNasRadiusSecret, type NasAddress, type NasCoaCapabilityProfile, type NasDevice, type NasDeviceCreate } from '@/api/aaa';
 
 const loading = ref(false);
 const saving = ref(false);
@@ -101,7 +120,19 @@ const createVisible = ref(false);
 const secretVisible = ref(false);
 const rotateVisible = ref(false);
 const addressVisible = ref(false);
+const coaProfileVisible = ref(false);
 const activeNas = ref<NasDevice>();
+const coaProfileForm = reactive<NasCoaCapabilityProfile>({
+  profileVersion: 2,
+  firmwareVersion: '',
+  enabled: false,
+  sessionTimeoutSupported: false,
+  maxSessionTimeoutSeconds: 0,
+  idleTimeoutSupported: false,
+  maxIdleTimeoutSeconds: 0,
+  filterIdSemantics: 'UNSUPPORTED',
+  maxFilterIds: 0
+});
 const oneTimeSecret = ref('');
 const rotateSecret = ref('');
 const addressForm = ref<NasAddress[]>([]);
@@ -141,6 +172,47 @@ async function submitCreate() {
     if (portalProfilesEnabled.value && Boolean(portalProfiles.macTriggerMessageProfileId) !== Boolean(portalProfiles.macTriggerMessageProfileVersion)) { ElMessage.warning('MAC Trigger Profile ID 和版本必须同时填写'); return; }
     await createNasDevice({ ...form, addresses: form.addresses.map(item => ({ ...item })), portalProfiles: portalProfilesEnabled.value ? { ...portalProfiles } : undefined }); ElMessage.success('NAS 已创建'); createVisible.value = false; await getList(); }
   finally { saving.value = false; }
+}
+function openCoaProfile(row: NasDevice) {
+  activeNas.value = row;
+  const profile = row.coaCapabilityProfile;
+  Object.assign(coaProfileForm, {
+    profileVersion: (profile?.profileVersion ?? 1) + 1,
+    firmwareVersion: profile?.firmwareVersion ?? '',
+    enabled: profile?.enabled ?? false,
+    sessionTimeoutSupported: profile?.sessionTimeoutSupported ?? false,
+    maxSessionTimeoutSeconds: profile?.maxSessionTimeoutSeconds ?? 0,
+    idleTimeoutSupported: profile?.idleTimeoutSupported ?? false,
+    maxIdleTimeoutSeconds: profile?.maxIdleTimeoutSeconds ?? 0,
+    filterIdSemantics: profile?.filterIdSemantics ?? 'UNSUPPORTED',
+    maxFilterIds: profile?.maxFilterIds ?? 0
+  });
+  coaProfileVisible.value = true;
+}
+async function submitCoaProfile() {
+  if (!activeNas.value) return;
+  if (coaProfileForm.enabled && (!coaProfileForm.firmwareVersion.trim()
+    || (!coaProfileForm.sessionTimeoutSupported && !coaProfileForm.idleTimeoutSupported
+      && coaProfileForm.filterIdSemantics === 'UNSUPPORTED'))) {
+    ElMessage.warning('启用 CoA 前必须填写已核验固件版本，并至少声明一项受支持的属性');
+    return;
+  }
+  const id = numericNasId(activeNas.value);
+  if (!id) return ElMessage.warning('NAS 管理响应未提供有效的 nasDeviceId，已阻止能力配置');
+  const payload: NasCoaCapabilityProfile = {
+    ...coaProfileForm,
+    firmwareVersion: coaProfileForm.firmwareVersion.trim() || undefined,
+    maxSessionTimeoutSeconds: coaProfileForm.sessionTimeoutSupported ? coaProfileForm.maxSessionTimeoutSeconds : 0,
+    maxIdleTimeoutSeconds: coaProfileForm.idleTimeoutSupported ? coaProfileForm.maxIdleTimeoutSeconds : 0,
+    maxFilterIds: coaProfileForm.filterIdSemantics === 'REPLACE_COMPLETE_SET' ? coaProfileForm.maxFilterIds : 0
+  };
+  saving.value = true;
+  try {
+    await changeNasCoaCapabilityProfile(id, activeNas.value.configVersion, payload);
+    coaProfileVisible.value = false;
+    await getList();
+    ElMessage.success('NAS CoA 能力配置已更新');
+  } finally { saving.value = false; }
 }
 async function toggleStatus(row: NasDevice) {
   const next = row.status === 'ENABLED' ? 'DISABLED' : 'ENABLED';
