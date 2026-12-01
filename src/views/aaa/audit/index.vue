@@ -36,8 +36,76 @@
             </el-table-column>
           </el-table>
         </el-tab-pane>
+
+        <el-tab-pane label="批量 CoA 操作复核" name="coaBatchOperations">
+          <div class="flex justify-end mb-3"><el-button @click="refresh">刷新待复核批次</el-button></div>
+          <el-alert title="批次按 RFC 5176 单条 NAS 请求处理。这里仅查询 REVIEW_REQUIRED 批次并追加人工证据；不会重发 NAS 命令、伪造 ACK/NAK 或补发上游响应。" type="warning" :closable="false" class="mb-3" />
+          <el-table v-loading="loading" :data="coaBatchOperations">
+            <el-table-column label="批次 ID" prop="id" width="100" />
+            <el-table-column label="操作类型" prop="operationType" width="120" />
+            <el-table-column label="状态" prop="operationState" width="150" />
+            <el-table-column label="Provider" prop="providerId" min-width="140" />
+            <el-table-column label="NAS" min-width="180"><template #default="{ row }">{{ row.nasIdentity }} (#{{ row.nasDeviceId }})</template></el-table-column>
+            <el-table-column label="目标数" min-width="90"><template #default="{ row }">{{ batchTargetCount(row) }}</template></el-table-column>
+            <el-table-column label="发起时间" prop="dispatchIntentAt" min-width="180" />
+            <el-table-column label="NAS ACK 证据时间" prop="nasAckConfirmedAt" min-width="180" />
+            <el-table-column label="操作" fixed="right" width="180">
+              <template #default="{ row }">
+                <el-button v-hasPermi="['aaa:dynamic-auth-batch-review:list']" link @click="showBatchHistory(row)">历史/复核</el-button>
+                <el-button v-hasPermi="['aaa:dynamic-auth-batch-review:record']" link type="primary" @click="openBatchReview(row)">记录证据</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
       </el-tabs>
     </el-card>
+
+    <el-dialog v-model="batchHistoryVisible" title="批量 CoA 操作历史与复核" width="900px">
+      <el-descriptions v-if="batchHistoryTarget" :column="2" border class="mb-3">
+        <el-descriptions-item label="批次 ID">{{ batchHistoryTarget.id }}</el-descriptions-item>
+        <el-descriptions-item label="操作">{{ batchHistoryTarget.operationType }}</el-descriptions-item>
+        <el-descriptions-item label="NAS">{{ batchHistoryTarget.nasIdentity }} (#{{ batchHistoryTarget.nasDeviceId }})</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ batchHistoryTarget.operationState }}</el-descriptions-item>
+        <el-descriptions-item label="NAS ACK 已确认">{{ batchHistoryTarget.nasAckConfirmedAt || '无' }}</el-descriptions-item>
+        <el-descriptions-item label="传输交接">{{ batchHistoryTarget.transportHandoffAt || '无' }}</el-descriptions-item>
+      </el-descriptions>
+      <el-tabs>
+        <el-tab-pane label="操作事件">
+          <el-table :data="batchEvents">
+            <el-table-column label="时间" prop="occurredAt" min-width="180" />
+            <el-table-column label="事件" prop="eventType" min-width="220" />
+            <el-table-column label="证据载荷" prop="payloadJson" min-width="300" show-overflow-tooltip />
+          </el-table>
+        </el-tab-pane>
+        <el-tab-pane label="人工复核">
+          <el-table :data="batchReviews">
+            <el-table-column label="时间" prop="reviewedAt" min-width="180" />
+            <el-table-column label="结论" prop="assessment" min-width="240" />
+            <el-table-column label="管理员" prop="actorId" width="100" />
+            <el-table-column label="说明" prop="note" min-width="180" />
+            <el-table-column label="证据引用" prop="evidenceReference" min-width="180" />
+          </el-table>
+        </el-tab-pane>
+      </el-tabs>
+    </el-dialog>
+    <el-dialog v-model="batchReviewVisible" title="批量 CoA 人工复核" width="620px">
+      <el-alert title="仅追加操作者证据。即使记录“确认 ACK”，也不会将批次状态改写为 NAS_ACK，不会修改 Session、不完成上游请求，也不会重发 NAS 命令。" type="warning" :closable="false" class="mb-3" />
+      <el-form label-width="130px">
+        <el-form-item label="证据结论">
+          <el-select v-model="batchReviewForm.assessment" style="width:100%">
+            <el-option label="确认存在 NAS ACK 证据" value="NAS_ACK_EVIDENCE_CONFIRMED" />
+            <el-option label="确认存在 NAS NAK 证据" value="NAS_NAK_EVIDENCE_CONFIRMED" />
+            <el-option label="结果仍未知" value="OUTCOME_UNKNOWN" />
+            <el-option label="仅记录证据" value="EVIDENCE_RECORDED" />
+            <el-option label="升级处理" value="ESCALATED" />
+            <el-option label="ACK 已确认但本地提交待处理" value="LOCAL_ACK_COMMIT_REQUIRES_RECONCILIATION" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="复核说明"><el-input v-model="batchReviewForm.note" type="textarea" maxlength="2000" show-word-limit /></el-form-item>
+        <el-form-item label="证据引用"><el-input v-model="batchReviewForm.evidenceReference" maxlength="512" show-word-limit /></el-form-item>
+      </el-form>
+      <template #footer><el-button @click="batchReviewVisible = false">取消</el-button><el-button type="primary" :loading="batchReviewSaving" @click="submitBatchReview">保存证据</el-button></template>
+    </el-dialog>
     <el-dialog v-model="coaHistoryVisible" title="CoA 操作复核历史" width="820px">
       <el-table :data="coaReviewHistory">
         <el-table-column label="复核时间" prop="reviewedAt" min-width="180" />
@@ -95,11 +163,26 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { listAuthConfigurationAudit, listDynamicAuthorizationOperations, listNasSecurityAudit, listUserCredentialAudit, listCoaTasks, recordCoaTaskReview, recordDynamicAuthorizationReview, getCoaTaskReviewHistory, getDynamicAuthorizationReviewHistory, listDynamicAuthorizationCoaOperations, getDynamicAuthorizationCoaReviewHistory, recordDynamicAuthorizationCoaReview, reconcileAcknowledgedCoaSnapshot, adjudicateUnknownCoaOutcome, type DynamicAuthorizationCoaAssessment } from '@/api/aaa';
+import { listAuthConfigurationAudit, listDynamicAuthorizationOperations, listNasSecurityAudit, listUserCredentialAudit, listCoaTasks, recordCoaTaskReview, recordDynamicAuthorizationReview, getCoaTaskReviewHistory, getDynamicAuthorizationReviewHistory, listDynamicAuthorizationCoaOperations, getDynamicAuthorizationCoaReviewHistory, recordDynamicAuthorizationCoaReview, reconcileAcknowledgedCoaSnapshot, adjudicateUnknownCoaOutcome, listDynamicAuthorizationBatchOperations, getDynamicAuthorizationBatchHistory, getDynamicAuthorizationBatchReviews, recordDynamicAuthorizationBatchReview, type DynamicAuthorizationCoaAssessment, type DynamicAuthorizationBatchAssessment } from '@/api/aaa';
 
 const activeTab = ref('nas');
 const loading = ref(false);
 const nasAudits = ref<any[]>([]), credentialAudits = ref<any[]>([]), authAudits = ref<any[]>([]), coaTasks = ref<any[]>([]), dynamicOperations = ref<any[]>([]), coaOperations = ref<any[]>([]);
+
+const coaBatchOperations = ref<any[]>([]);
+const batchHistoryVisible = ref(false);
+const batchHistoryTarget = ref<any>();
+const batchEvents = ref<any[]>([]);
+const batchReviews = ref<any[]>([]);
+const batchReviewVisible = ref(false);
+const batchReviewSaving = ref(false);
+const batchReviewTarget = ref<any>();
+const batchReviewForm = reactive({
+  reviewUuid: '',
+  assessment: 'EVIDENCE_RECORDED' as DynamicAuthorizationBatchAssessment,
+  note: '',
+  evidenceReference: ''
+});
 const coaHistoryVisible = ref(false);
 const coaReviewVisible = ref(false);
 const coaReviewSaving = ref(false);
@@ -131,6 +214,7 @@ async function refresh() {
       activeTab.value === 'auth' ? await listAuthConfigurationAudit() :
       activeTab.value === 'coa' ? await listCoaTasks() :
       activeTab.value === 'coaOperations' ? await listDynamicAuthorizationCoaOperations() :
+      activeTab.value === 'coaBatchOperations' ? await listDynamicAuthorizationBatchOperations() :
       activeTab.value === 'dynamic' ? await listDynamicAuthorizationOperations() : await listNasSecurityAudit();
     if (activeTab.value === 'nas') nasAudits.value = res.data ?? [];
     if (activeTab.value === 'credentials') credentialAudits.value = res.data ?? [];
@@ -138,6 +222,7 @@ async function refresh() {
     if (activeTab.value === 'coa') coaTasks.value = res.data ?? [];
     if (activeTab.value === 'dynamic') dynamicOperations.value = res.data ?? [];
     if (activeTab.value === 'coaOperations') coaOperations.value = res.data ?? [];
+    if (activeTab.value === 'coaBatchOperations') coaBatchOperations.value = res.data ?? [];
   } finally { loading.value = false; }
 }
 async function showCoaHistory(row: any) { const res = await getCoaTaskReviewHistory(row.id); reviewHistory.value = res.data ?? []; historyVisible.value = true; }
@@ -207,6 +292,45 @@ async function submitCoaOperationReview() {
     coaReviewVisible.value = false;
     await refresh();
   } finally { coaReviewSaving.value = false; }
+}
+
+function batchTargetCount(row: any) {
+  try { return JSON.parse(row.targetSessionsJson || '[]').length; } catch { return '—'; }
+}
+async function showBatchHistory(row: any) {
+  batchHistoryTarget.value = row;
+  const [events, reviews] = await Promise.all([
+    getDynamicAuthorizationBatchHistory(row.id),
+    getDynamicAuthorizationBatchReviews(row.id)
+  ]);
+  batchEvents.value = events.data ?? [];
+  batchReviews.value = reviews.data ?? [];
+  batchHistoryVisible.value = true;
+}
+function openBatchReview(row: any) {
+  batchReviewTarget.value = row;
+  Object.assign(batchReviewForm, {
+    reviewUuid: crypto.randomUUID(),
+    assessment: 'EVIDENCE_RECORDED',
+    note: '',
+    evidenceReference: ''
+  });
+  batchReviewVisible.value = true;
+}
+async function submitBatchReview() {
+  if (!batchReviewTarget.value) return;
+  batchReviewSaving.value = true;
+  try {
+    await recordDynamicAuthorizationBatchReview(batchReviewTarget.value.id, {
+      reviewUuid: batchReviewForm.reviewUuid,
+      assessment: batchReviewForm.assessment,
+      note: batchReviewForm.note || undefined,
+      evidenceReference: batchReviewForm.evidenceReference || undefined
+    });
+    ElMessage.success('批量 CoA 人工证据已追加');
+    batchReviewVisible.value = false;
+    await refresh();
+  } finally { batchReviewSaving.value = false; }
 }
 async function submitReview() {
   if (!reviewTarget.value) return;
