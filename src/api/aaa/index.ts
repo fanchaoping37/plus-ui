@@ -337,6 +337,76 @@ export const adjudicateUnknownCoaOutcome = (
 ): AxiosPromise<DynamicAuthorizationCoaReview> =>
   request({ url: `${aaa}/coa-operations/reviews/${operationId}/adjudications`, method: 'post', data });
 
+
+export interface DynamicAuthorizationBatchOperation {
+  id: number;
+  operationUuid: string;
+  inboundRequestUuid: string;
+  nasDeviceId: number;
+  nasIdentity: string;
+  operationType: 'COA' | 'DISCONNECT';
+  operationState: string;
+  responseCode?: number;
+  nasErrorCause?: number;
+  providerId: string;
+  providerVersion: string;
+  nasProfileVersion: number;
+  nasConfigVersion: number;
+  nasAddressHex: string;
+  nasPort: number;
+  upstreamRequestIdentifier: number;
+  requestFingerprint: string;
+  selectorsJson: string;
+  targetSessionsJson: string;
+  changeSetJson?: string;
+  dispatchIntentAt: string;
+  transportHandoffAt?: string;
+  nasAckConfirmedAt?: string;
+  resolvedAt?: string;
+}
+export interface DynamicAuthorizationBatchEvent {
+  eventUuid: string;
+  eventType: string;
+  payloadJson: string;
+  occurredAt: string;
+}
+export interface DynamicAuthorizationBatchReview {
+  id: number;
+  reviewUuid: string;
+  operationId: number;
+  actorId: number;
+  assessment: string;
+  note?: string;
+  evidenceReference?: string;
+  observedAt: string;
+  reviewedAt: string;
+}
+export type DynamicAuthorizationBatchAssessment =
+  | 'NAS_ACK_EVIDENCE_CONFIRMED'
+  | 'NAS_NAK_EVIDENCE_CONFIRMED'
+  | 'OUTCOME_UNKNOWN'
+  | 'EVIDENCE_RECORDED'
+  | 'ESCALATED'
+  | 'LOCAL_ACK_COMMIT_REQUIRES_RECONCILIATION';
+
+export const listDynamicAuthorizationBatchOperations = (
+  afterId = 0, limit = 50
+): AxiosPromise<DynamicAuthorizationBatchOperation[]> =>
+  request({ url: `${aaa}/coa-batch-operations/reviews`, method: 'get', params: { afterId, limit } });
+export const getDynamicAuthorizationBatchHistory = (
+  operationId: number, limit = 100
+): AxiosPromise<DynamicAuthorizationBatchEvent[]> =>
+  request({ url: `${aaa}/coa-batch-operations/reviews/${operationId}/history`, method: 'get', params: { limit } });
+export const getDynamicAuthorizationBatchReviews = (
+  operationId: number, limit = 100
+): AxiosPromise<DynamicAuthorizationBatchReview[]> =>
+  request({ url: `${aaa}/coa-batch-operations/reviews/${operationId}/reviews`, method: 'get', params: { limit } });
+export const recordDynamicAuthorizationBatchReview = (
+  operationId: number,
+  data: { reviewUuid: string; assessment: DynamicAuthorizationBatchAssessment; note?: string; evidenceReference?: string }
+): AxiosPromise<DynamicAuthorizationBatchReview> =>
+  request({ url: `${aaa}/coa-batch-operations/reviews/${operationId}`, method: 'post', data });
+
 export const listTenants = (): AxiosPromise<TenantSummary[]> => request({ url: '/system/tenant/list', method: 'get' });
 export const getTenantContext = (): AxiosPromise<TenantSummary> => request({ url: '/system/tenant/context', method: 'get' });
 export const switchTenantContext = (tenantUuid: string): AxiosPromise<TenantSummary> =>
