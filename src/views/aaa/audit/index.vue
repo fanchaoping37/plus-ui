@@ -7,6 +7,35 @@
         <el-tab-pane label="认证配置审计" name="auth"><el-table v-loading="loading" :data="authAudits"><el-table-column label="时间" prop="occurredAt" min-width="180" /><el-table-column label="对象类型" prop="entityType" /><el-table-column label="对象 ID" prop="entityId" /><el-table-column label="版本" prop="entityVersion" /><el-table-column label="事件" prop="eventType" /><el-table-column label="管理员" prop="actorAdminUserId" width="120" /><el-table-column label="配置摘要" prop="contentSha256" min-width="220" /></el-table></el-tab-pane>
         <el-tab-pane label="CoA 任务复核" name="coa"><div class="flex justify-end mb-3"><el-button @click="refresh">刷新任务</el-button></div><el-table v-loading="loading" :data="coaTasks"><el-table-column label="任务 ID" prop="id" width="100" /><el-table-column label="NAS ID" prop="nasDeviceId" /><el-table-column label="会话 UUID" prop="sessionUuid" min-width="240" /><el-table-column label="操作" prop="requestType" /><el-table-column label="状态" prop="taskStatus" /><el-table-column label="创建时间" prop="createdAt" min-width="180" /><el-table-column label="复核" width="110"><template #default="{ row }"><el-button v-hasPermi="['aaa:coa-task-review:list']" link @click="showCoaHistory(row)">历史</el-button><el-button v-hasPermi="['aaa:coa-task-review:record']" link type="primary" @click="reviewCoa(row)">记录复核</el-button></template></el-table-column></el-table></el-tab-pane>
         <el-tab-pane label="动态授权复核" name="dynamic"><div class="flex justify-end mb-3"><el-button @click="refresh">刷新操作</el-button></div><el-table v-loading="loading" :data="dynamicOperations"><el-table-column label="操作 ID" prop="id" width="110" /><el-table-column label="Provider" prop="providerId" /><el-table-column label="NAS ID" prop="nasDeviceId" /><el-table-column label="会话 UUID" prop="sessionUuid" min-width="240" /><el-table-column label="操作状态" prop="operationState" /><el-table-column label="复核" width="110"><template #default="{ row }"><el-button v-hasPermi="['aaa:dynamic-auth-review:list']" link @click="showDynamicHistory(row)">历史</el-button><el-button v-hasPermi="['aaa:dynamic-auth-review:record']" link type="primary" @click="reviewDynamic(row)">记录复核</el-button></template></el-table-column></el-table></el-tab-pane>
+        <el-tab-pane label="CoA 操作复核" name="coaOperations">
+          <div class="flex justify-end mb-3"><el-button @click="refresh">刷新待复核操作</el-button></div>
+          <el-alert title="该列表仅包含待人工复核的上游 CoA 出站操作。记录证据不会重发 NAS 命令，也不会把人工判断伪装成 NAS ACK/NAK。" type="warning" :closable="false" class="mb-3" />
+          <el-table v-loading="loading" :data="coaOperations">
+            <el-table-column label="操作 ID" prop="id" width="100" />
+            <el-table-column label="操作状态" prop="operationState" width="150" />
+            <el-table-column label="Provider" prop="providerId" min-width="140" />
+            <el-table-column label="NAS ID" prop="nasDeviceId" width="90" />
+            <el-table-column label="NAS 目的地址" min-width="170"><template #default="{ row }">{{ row.nasAddress }}:{{ row.nasPort }}</template></el-table-column>
+            <el-table-column label="Session UUID" prop="sessionUuid" min-width="230" />
+            <el-table-column label="发起时间" prop="dispatchIntentAt" min-width="180" />
+            <el-table-column label="NAS Error-Cause" prop="nasErrorCause" width="130" />
+            <el-table-column label="操作" fixed="right" width="270">
+              <template #default="{ row }">
+                <el-button v-hasPermi="['aaa:dynamic-auth-review:list']" link @click="showCoaOperationHistory(row)">历史</el-button>
+                <el-button v-hasPermi="['aaa:dynamic-auth-review:record']" link type="primary" @click="openCoaOperationReview(row, 'record')">记录证据</el-button>
+                <el-dropdown v-hasPermi="['aaa:dynamic-auth-review:record']" @command="command => openCoaOperationReview(row, command)">
+                  <el-button link type="warning">结果对账</el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="reconcile">核对已确认 ACK 的快照</el-dropdown-item>
+                      <el-dropdown-item command="adjudicate">UNKNOWN 证据裁定</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
       </el-tabs>
     </el-card>
     <el-dialog v-model="coaHistoryVisible" title="CoA 操作复核历史" width="820px">
