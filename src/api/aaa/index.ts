@@ -72,6 +72,7 @@ export interface NasDevice {
   addresses: Array<{ endpointName: string; address: number[] | string; enabled: boolean }>;
   secrets?: Array<{ protocol: string; version: number; lifecycleStatus: string }>;
   requireAccessMessageAuthenticator: boolean;
+  coaCapabilityProfile?: NasCoaCapabilityProfile;
 }
 
 export interface NasPortalProfiles {
