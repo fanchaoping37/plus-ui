@@ -8,6 +8,19 @@ export type IdentityType = 'USERNAME' | 'MAC';
 export type IdentityScope = 'GLOBAL' | 'NAS';
 export type ProviderType = 'LOCAL_CREDENTIAL' | 'LDAP' | 'ACTIVE_DIRECTORY' | 'UPSTREAM_RADIUS' | 'EAP';
 export type LifecycleStatus = 'DRAFT' | 'PUBLISHED' | 'RETIRED';
+export type NasCoaFilterIdSemantics = 'UNSUPPORTED' | 'REPLACE_COMPLETE_SET';
+
+export interface NasCoaCapabilityProfile {
+  profileVersion: number;
+  firmwareVersion?: string;
+  enabled: boolean;
+  sessionTimeoutSupported: boolean;
+  maxSessionTimeoutSeconds: number;
+  idleTimeoutSupported: boolean;
+  maxIdleTimeoutSeconds: number;
+  filterIdSemantics: NasCoaFilterIdSemantics;
+  maxFilterIds: number;
+}
 
 export interface RadiusUser {
   id: number;
@@ -173,6 +186,16 @@ export const replaceNasAddresses = (id: number, expectedConfigVersion: number, a
   request({ url: `${aaa}/nas/${id}/addresses`, method: 'put', data: { expectedConfigVersion, addresses } });
 export const changeNasMessageAuthenticator = (id: number, expectedConfigVersion: number, required: boolean) =>
   request({ url: `${aaa}/nas/${id}/security/message-authenticator`, method: 'put', data: { expectedConfigVersion, required } });
+export const changeNasCoaCapabilityProfile = (
+  id: number,
+  expectedConfigVersion: number,
+  data: NasCoaCapabilityProfile
+) => request({
+  url: `${aaa}/nas/${id}/coa-capability`,
+  method: 'put',
+  params: { expectedConfigVersion },
+  data
+});
 export const generateNasRadiusSecret = (id: number) =>
   request({ url: `${aaa}/nas/${id}/secrets/radius/generate`, method: 'post' });
 export const rotateNasRadiusSecret = (id: number, secret: string) =>
@@ -228,6 +251,89 @@ export const getDynamicAuthorizationReviewHistory = (id: number, limit = 100) =>
   request({ url: `${aaa}/dynamic-authorization/reviews/${id}/history`, method: 'get', params: { limit } });
 export const recordDynamicAuthorizationReview = (id: number, data: { reviewUuid: string; disposition: string; note?: string; evidenceReference?: string }) =>
   request({ url: `${aaa}/dynamic-authorization/reviews/${id}`, method: 'post', data });
+
+export interface DynamicAuthorizationCoaOperation {
+  id: number;
+  operationUuid: string;
+  sessionUuid: string;
+  sessionId: number;
+  sessionGeneration: number;
+  nasDeviceId: number;
+  nasAddress: string;
+  nasPort: number;
+  nasProfileVersion: number;
+  nasConfigVersion: number;
+  providerId: string;
+  providerVersion: string;
+  operationState: string;
+  nasErrorCause?: number;
+  changeSetJson: string;
+  previousAuthorizationSnapshotJson: string;
+  targetAuthorizationSnapshotJson: string;
+  dispatchIntentAt: string;
+  transportHandoffAt?: string;
+  nextReconcileAt?: string;
+  resolvedAt?: string;
+}
+
+export interface DynamicAuthorizationCoaReview {
+  id: number;
+  reviewUuid: string;
+  operationId: number;
+  actorId: number;
+  assessment: string;
+  note?: string;
+  evidenceReference?: string;
+  observedAt?: string;
+  reviewedAt: string;
+}
+
+export type DynamicAuthorizationCoaAssessment =
+  | 'NAS_CHANGE_CONFIRMED'
+  | 'NAS_CHANGE_NOT_CONFIRMED'
+  | 'EVIDENCE_RECORDED'
+  | 'ESCALATED';
+
+export const listDynamicAuthorizationCoaOperations = (
+  afterId = 0,
+  limit = 50
+): AxiosPromise<DynamicAuthorizationCoaOperation[]> =>
+  request({ url: `${aaa}/coa-operations/reviews`, method: 'get', params: { afterId, limit } });
+
+export const getDynamicAuthorizationCoaReviewHistory = (
+  operationId: number,
+  limit = 100
+): AxiosPromise<DynamicAuthorizationCoaReview[]> =>
+  request({ url: `${aaa}/coa-operations/reviews/${operationId}/history`, method: 'get', params: { limit } });
+
+export const recordDynamicAuthorizationCoaReview = (
+  operationId: number,
+  data: {
+    reviewUuid: string;
+    assessment: DynamicAuthorizationCoaAssessment;
+    note?: string;
+    evidenceReference?: string;
+  }
+): AxiosPromise<DynamicAuthorizationCoaReview> =>
+  request({ url: `${aaa}/coa-operations/reviews/${operationId}`, method: 'post', data });
+
+export const reconcileAcknowledgedCoaSnapshot = (
+  operationId: number,
+  data: { reviewUuid: string; note?: string; evidenceReference?: string }
+): AxiosPromise<DynamicAuthorizationCoaReview> =>
+  request({ url: `${aaa}/coa-operations/reviews/${operationId}/reconcile-acknowledged-snapshot`, method: 'post', data });
+
+export const adjudicateUnknownCoaOutcome = (
+  operationId: number,
+  data: {
+    reviewUuid: string;
+    outcome: 'NAS_CHANGE_APPLIED' | 'NAS_CHANGE_NOT_APPLIED';
+    observedAt: string;
+    note: string;
+    evidenceReference: string;
+  }
+): AxiosPromise<DynamicAuthorizationCoaReview> =>
+  request({ url: `${aaa}/coa-operations/reviews/${operationId}/adjudications`, method: 'post', data });
 
 export const listTenants = (): AxiosPromise<TenantSummary[]> => request({ url: '/system/tenant/list', method: 'get' });
 export const getTenantContext = (): AxiosPromise<TenantSummary> => request({ url: '/system/tenant/context', method: 'get' });
