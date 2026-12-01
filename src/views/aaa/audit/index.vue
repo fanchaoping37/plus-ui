@@ -78,6 +78,15 @@
             <el-table-column label="证据载荷" prop="payloadJson" min-width="300" show-overflow-tooltip />
           </el-table>
         </el-tab-pane>
+        <el-tab-pane label="目标 Session">
+          <el-table :data="batchTargetSessions">
+            <el-table-column label="Session ID" prop="sessionId" width="110" />
+            <el-table-column label="Session UUID" prop="sessionUuid" min-width="250" />
+            <el-table-column label="Generation" prop="sessionGeneration" width="110" />
+            <el-table-column label="变更前快照" prop="previousSnapshotJson" min-width="220" show-overflow-tooltip />
+            <el-table-column label="目标快照" prop="targetSnapshotJson" min-width="220" show-overflow-tooltip />
+          </el-table>
+        </el-tab-pane>
         <el-tab-pane label="人工复核">
           <el-table :data="batchReviews">
             <el-table-column label="时间" prop="reviewedAt" min-width="180" />
@@ -182,6 +191,7 @@ const coaBatchOperations = ref<any[]>([]);
 const batchHistoryVisible = ref(false);
 const batchHistoryTarget = ref<any>();
 const batchEvents = ref<any[]>([]);
+const batchTargetSessions = ref<any[]>([]);
 const batchReviews = ref<any[]>([]);
 const batchReviewVisible = ref(false);
 const batchReconcileVisible = ref(false);
@@ -318,6 +328,7 @@ async function showBatchHistory(row: any) {
     getDynamicAuthorizationBatchReviews(row.id)
   ]);
   batchEvents.value = events.data ?? [];
+  try { batchTargetSessions.value = JSON.parse(row.targetSessionsJson || '[]'); } catch { batchTargetSessions.value = []; }
   batchReviews.value = reviews.data ?? [];
   batchHistoryVisible.value = true;
 }
