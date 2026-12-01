@@ -68,7 +68,7 @@
           </el-select>
         </el-form-item>
         <el-form-item v-if="coaReviewMode === 'adjudicate'" label="观察时间">
-          <el-date-picker v-model="coaReviewForm.observedAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss[Z]" format="YYYY-MM-DD HH:mm:ss" style="width: 100%" />
+          <el-date-picker v-model="coaReviewForm.observedAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" format="YYYY-MM-DD HH:mm:ss" style="width: 100%" />
         </el-form-item>
         <el-form-item label="复核说明"><el-input v-model="coaReviewForm.note" type="textarea" maxlength="2000" show-word-limit /></el-form-item>
         <el-form-item label="证据引用"><el-input v-model="coaReviewForm.evidenceReference" maxlength="512" show-word-limit /></el-form-item>
@@ -110,7 +110,7 @@ const coaReviewForm = reactive({
   reviewUuid: '',
   assessment: 'EVIDENCE_RECORDED' as DynamicAuthorizationCoaAssessment,
   outcome: 'NAS_CHANGE_APPLIED' as 'NAS_CHANGE_APPLIED' | 'NAS_CHANGE_NOT_APPLIED',
-  observedAt: new Date().toISOString().slice(0, 19) + 'Z',
+  observedAt: toLocalDateTimeInput(),
   note: '',
   evidenceReference: ''
 });
@@ -119,6 +119,10 @@ const historyVisible = ref(false);
 const reviewHistory = ref<any[]>([]);
 const reviewTarget = ref<{ kind: 'coa' | 'dynamic'; id: number }>();
 const reviewForm = reactive({ reviewUuid: '', disposition: 'ACKNOWLEDGED', note: '', evidenceReference: '' });
+function toLocalDateTimeInput(date = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
 async function refresh() {
   loading.value = true;
   try {
@@ -153,7 +157,7 @@ function openCoaOperationReview(row: any, mode: 'record' | 'reconcile' | 'adjudi
     reviewUuid: crypto.randomUUID(),
     assessment: 'EVIDENCE_RECORDED',
     outcome: 'NAS_CHANGE_APPLIED',
-    observedAt: new Date().toISOString().slice(0, 19) + 'Z',
+    observedAt: toLocalDateTimeInput(),
     note: '',
     evidenceReference: ''
   });
