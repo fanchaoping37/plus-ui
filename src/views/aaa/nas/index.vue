@@ -69,6 +69,10 @@
         <el-form-item label="Profile 版本"><el-input-number v-model="coaProfileForm.profileVersion" :min="2" :max="2147483647" disabled /></el-form-item>
         <el-form-item label="已核验固件版本"><el-input v-model="coaProfileForm.firmwareVersion" maxlength="128" placeholder="填写设备实际运行的固件版本" /></el-form-item>
         <el-form-item label="启用 CoA 能力"><el-switch v-model="coaProfileForm.enabled" /></el-form-item>
+        <el-form-item label="支持多 Session 原子 CoA/Disconnect">
+          <el-switch v-model="coaProfileForm.multiSessionDynamicAuthorizationSupported" />
+          <div class="text-xs text-gray-500 mt-1">仅在已核验该固件对多会话选择具备全有或全无原子语义后启用；默认关闭</div>
+        </el-form-item>
         <el-divider content-position="left">标准 CoA 属性能力</el-divider>
         <el-form-item label="支持 Session-Timeout"><el-switch v-model="coaProfileForm.sessionTimeoutSupported" /></el-form-item>
         <el-form-item v-if="coaProfileForm.sessionTimeoutSupported" label="最大 Session-Timeout（秒）"><el-input-number v-model="coaProfileForm.maxSessionTimeoutSeconds" :min="1" :max="4294967295" /></el-form-item>
@@ -131,7 +135,8 @@ const coaProfileForm = reactive<NasCoaCapabilityProfile>({
   idleTimeoutSupported: false,
   maxIdleTimeoutSeconds: 0,
   filterIdSemantics: 'UNSUPPORTED',
-  maxFilterIds: 0
+  maxFilterIds: 0,
+  multiSessionDynamicAuthorizationSupported: false
 });
 const oneTimeSecret = ref('');
 const rotateSecret = ref('');
@@ -185,7 +190,8 @@ function openCoaProfile(row: NasDevice) {
     idleTimeoutSupported: profile?.idleTimeoutSupported ?? false,
     maxIdleTimeoutSeconds: profile?.maxIdleTimeoutSeconds ?? 0,
     filterIdSemantics: profile?.filterIdSemantics ?? 'UNSUPPORTED',
-    maxFilterIds: profile?.maxFilterIds ?? 0
+    maxFilterIds: profile?.maxFilterIds ?? 0,
+    multiSessionDynamicAuthorizationSupported: profile?.multiSessionDynamicAuthorizationSupported ?? false
   });
   coaProfileVisible.value = true;
 }
@@ -193,8 +199,9 @@ async function submitCoaProfile() {
   if (!activeNas.value) return;
   if (coaProfileForm.enabled && (!coaProfileForm.firmwareVersion.trim()
     || (!coaProfileForm.sessionTimeoutSupported && !coaProfileForm.idleTimeoutSupported
-      && coaProfileForm.filterIdSemantics === 'UNSUPPORTED'))) {
-    ElMessage.warning('启用 CoA 前必须填写已核验固件版本，并至少声明一项受支持的属性');
+      && coaProfileForm.filterIdSemantics === 'UNSUPPORTED'
+      && !coaProfileForm.multiSessionDynamicAuthorizationSupported))) {
+    ElMessage.warning('启用 CoA 前必须填写已核验固件版本，并至少声明一项已核验的标准属性或多 Session 原子能力');
     return;
   }
   const id = numericNasId(activeNas.value);
