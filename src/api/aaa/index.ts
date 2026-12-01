@@ -20,6 +20,7 @@ export interface NasCoaCapabilityProfile {
   maxIdleTimeoutSeconds: number;
   filterIdSemantics: NasCoaFilterIdSemantics;
   maxFilterIds: number;
+  multiSessionDynamicAuthorizationSupported: boolean;
 }
 
 export interface RadiusUser {
