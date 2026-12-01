@@ -362,6 +362,7 @@ export interface DynamicAuthorizationBatchOperation {
   dispatchIntentAt: string;
   transportHandoffAt?: string;
   nasAckConfirmedAt?: string;
+  localAckReconciled: boolean;
   resolvedAt?: string;
 }
 export interface DynamicAuthorizationBatchEvent {
