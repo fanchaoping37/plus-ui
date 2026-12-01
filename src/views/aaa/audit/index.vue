@@ -53,6 +53,7 @@
               <template #default="{ row }">
                 <el-button v-hasPermi="['aaa:dynamic-auth-batch-review:list']" link @click="showBatchHistory(row)">历史/复核</el-button>
                 <el-button v-hasPermi="['aaa:dynamic-auth-batch-review:record']" link type="primary" @click="openBatchReview(row)">记录证据</el-button>
+                <el-button v-if="row.nasAckConfirmedAt && !row.localAckReconciled" v-hasPermi="['aaa:dynamic-auth-batch-review:record']" link type="warning" @click="openBatchReconciliation(row)">修复本地 Session</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -87,6 +88,14 @@
           </el-table>
         </el-tab-pane>
       </el-tabs>
+    </el-dialog>
+    <el-dialog v-model="batchReconcileVisible" title="基于 NAS ACK 证据修复本地批次" width="620px">
+      <el-alert title="仅当后端已持久化验证过的 NAS ACK 时间戳时可执行。此操作只按原始 before/target 快照修复本地 Session 并释放批次占用；不会把批次状态改为 NAS_ACK，不会完成上游 Request Journal，也不会重发 NAS 命令。" type="warning" :closable="false" class="mb-3" />
+      <el-form label-width="130px">
+        <el-form-item label="复核说明"><el-input v-model="batchReconcileForm.note" type="textarea" maxlength="2000" show-word-limit /></el-form-item>
+        <el-form-item label="独立证据引用"><el-input v-model="batchReconcileForm.evidenceReference" maxlength="512" show-word-limit /></el-form-item>
+      </el-form>
+      <template #footer><el-button @click="batchReconcileVisible = false">取消</el-button><el-button type="warning" :loading="batchReconcileSaving" @click="submitBatchReconciliation">确认修复本地状态</el-button></template>
     </el-dialog>
     <el-dialog v-model="batchReviewVisible" title="批量 CoA 人工复核" width="620px">
       <el-alert title="仅追加操作者证据。即使记录“确认 ACK”，也不会将批次状态改写为 NAS_ACK，不会修改 Session、不完成上游请求，也不会重发 NAS 命令。" type="warning" :closable="false" class="mb-3" />
@@ -163,7 +172,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { listAuthConfigurationAudit, listDynamicAuthorizationOperations, listNasSecurityAudit, listUserCredentialAudit, listCoaTasks, recordCoaTaskReview, recordDynamicAuthorizationReview, getCoaTaskReviewHistory, getDynamicAuthorizationReviewHistory, listDynamicAuthorizationCoaOperations, getDynamicAuthorizationCoaReviewHistory, recordDynamicAuthorizationCoaReview, reconcileAcknowledgedCoaSnapshot, adjudicateUnknownCoaOutcome, listDynamicAuthorizationBatchOperations, getDynamicAuthorizationBatchHistory, getDynamicAuthorizationBatchReviews, recordDynamicAuthorizationBatchReview, type DynamicAuthorizationCoaAssessment, type DynamicAuthorizationBatchAssessment } from '@/api/aaa';
+import { listAuthConfigurationAudit, listDynamicAuthorizationOperations, listNasSecurityAudit, listUserCredentialAudit, listCoaTasks, recordCoaTaskReview, recordDynamicAuthorizationReview, getCoaTaskReviewHistory, getDynamicAuthorizationReviewHistory, listDynamicAuthorizationCoaOperations, getDynamicAuthorizationCoaReviewHistory, recordDynamicAuthorizationCoaReview, reconcileAcknowledgedCoaSnapshot, adjudicateUnknownCoaOutcome, listDynamicAuthorizationBatchOperations, getDynamicAuthorizationBatchHistory, getDynamicAuthorizationBatchReviews, recordDynamicAuthorizationBatchReview, reconcileDynamicAuthorizationBatchAckLocally, type DynamicAuthorizationCoaAssessment, type DynamicAuthorizationBatchAssessment } from '@/api/aaa';
 
 const activeTab = ref('nas');
 const loading = ref(false);
@@ -175,6 +184,11 @@ const batchHistoryTarget = ref<any>();
 const batchEvents = ref<any[]>([]);
 const batchReviews = ref<any[]>([]);
 const batchReviewVisible = ref(false);
+const batchReconcileVisible = ref(false);
+const batchReconcileSaving = ref(false);
+const batchReconcileTarget = ref<any>();
+const batchReconcileForm = reactive({ reviewUuid: '', note: '', evidenceReference: '' });
+
 const batchReviewSaving = ref(false);
 const batchReviewTarget = ref<any>();
 const batchReviewForm = reactive({
@@ -306,6 +320,29 @@ async function showBatchHistory(row: any) {
   batchEvents.value = events.data ?? [];
   batchReviews.value = reviews.data ?? [];
   batchHistoryVisible.value = true;
+}
+function openBatchReconciliation(row: any) {
+  batchReconcileTarget.value = row;
+  Object.assign(batchReconcileForm, { reviewUuid: crypto.randomUUID(), note: '', evidenceReference: '' });
+  batchReconcileVisible.value = true;
+}
+async function submitBatchReconciliation() {
+  if (!batchReconcileTarget.value) return;
+  if (!batchReconcileForm.note.trim() || !batchReconcileForm.evidenceReference.trim()) {
+    ElMessage.warning('本地状态修复必须填写说明和独立证据引用');
+    return;
+  }
+  batchReconcileSaving.value = true;
+  try {
+    await reconcileDynamicAuthorizationBatchAckLocally(batchReconcileTarget.value.id, {
+      reviewUuid: batchReconcileForm.reviewUuid,
+      note: batchReconcileForm.note,
+      evidenceReference: batchReconcileForm.evidenceReference
+    });
+    ElMessage.success('本地 Session 状态已按已验证的 NAS ACK 证据修复；上游请求仍保持待复核');
+    batchReconcileVisible.value = false;
+    await refresh();
+  } finally { batchReconcileSaving.value = false; }
 }
 function openBatchReview(row: any) {
   batchReviewTarget.value = row;
