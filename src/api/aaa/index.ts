@@ -401,6 +401,11 @@ export const getDynamicAuthorizationBatchReviews = (
   operationId: number, limit = 100
 ): AxiosPromise<DynamicAuthorizationBatchReview[]> =>
   request({ url: `${aaa}/coa-batch-operations/reviews/${operationId}/reviews`, method: 'get', params: { limit } });
+export const reconcileDynamicAuthorizationBatchAckLocally = (
+  operationId: number, data: { reviewUuid: string; note: string; evidenceReference: string }
+): AxiosPromise<DynamicAuthorizationBatchReview> =>
+  request({ url: `${aaa}/coa-batch-operations/reviews/${operationId}/reconcile-acknowledged-sessions`, method: 'post', data });
+
 export const recordDynamicAuthorizationBatchReview = (
   operationId: number,
   data: { reviewUuid: string; assessment: DynamicAuthorizationBatchAssessment; note?: string; evidenceReference?: string }
