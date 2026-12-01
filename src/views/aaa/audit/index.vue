@@ -23,7 +23,7 @@
               <template #default="{ row }">
                 <el-button v-hasPermi="['aaa:dynamic-auth-review:list']" link @click="showCoaOperationHistory(row)">历史</el-button>
                 <el-button v-hasPermi="['aaa:dynamic-auth-review:record']" link type="primary" @click="openCoaOperationReview(row, 'record')">记录证据</el-button>
-                <el-dropdown v-hasPermi="['aaa:dynamic-auth-review:record']" @command="command => openCoaOperationReview(row, command)">
+                <el-dropdown v-hasPermi="['aaa:dynamic-auth-review:record']" @command="command => handleCoaReviewCommand(row, command)">
                   <el-button link type="warning">结果对账</el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
@@ -149,6 +149,11 @@ async function showCoaOperationHistory(row: any) {
   const res = await getDynamicAuthorizationCoaReviewHistory(row.id);
   coaReviewHistory.value = res.data ?? [];
   coaHistoryVisible.value = true;
+}
+function handleCoaReviewCommand(row: any, command: string) {
+  if (command === 'reconcile' || command === 'adjudicate') {
+    openCoaOperationReview(row, command);
+  }
 }
 function openCoaOperationReview(row: any, mode: 'record' | 'reconcile' | 'adjudicate') {
   coaReviewTarget.value = row;
