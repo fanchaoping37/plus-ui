@@ -59,7 +59,7 @@
           </el-table>
         </el-tab-pane>
         <el-tab-pane label="Accounting UNKNOWN 投递" name="accountingDelivery">
-          <div class="flex justify-end mb-3"><el-button @click="refresh">刷新 UNKNOWN 投递</el-button></div>
+          <div class="flex justify-end gap-2 mb-3"><el-button @click="refresh">刷新 UNKNOWN 投递</el-button><el-button v-if="accountingDeliveryHasMore" :loading="accountingDeliveryLoadingMore" @click="loadMoreAccountingDeliveries">加载更多</el-button></div>
           <el-alert title="UNKNOWN 表示无法证明远端是否已处理。此工作台只查询 Attempt、追加人工证据，不会解除 Cursor 阻断、改写投递状态或重发 UDP 请求。" type="warning" :closable="false" class="mb-3" />
           <el-table v-loading="loading" :data="accountingUnknownDeliveries">
             <el-table-column label="投递 ID" prop="id" width="100" />
@@ -255,6 +255,8 @@ const loading = ref(false);
 const nasAudits = ref<any[]>([]), credentialAudits = ref<any[]>([]), authAudits = ref<any[]>([]), coaTasks = ref<any[]>([]), dynamicOperations = ref<any[]>([]), coaOperations = ref<any[]>([]);
 
 const accountingUnknownDeliveries = ref<any[]>([]);
+const accountingDeliveryHasMore = ref(false);
+const accountingDeliveryLoadingMore = ref(false);
 const accountingDeliveryHistoryVisible = ref(false);
 const accountingDeliveryHistoryTarget = ref<any>();
 const accountingDeliveryAttempts = ref<any[]>([]);
@@ -331,7 +333,22 @@ async function refresh() {
     if (activeTab.value === 'coaOperations') coaOperations.value = res.data ?? [];
     if (activeTab.value === 'coaBatchOperations') coaBatchOperations.value = res.data ?? [];
     if (activeTab.value === 'accountingDelivery') accountingUnknownDeliveries.value = res.data ?? [];
+    if (activeTab.value === 'accountingDelivery') accountingDeliveryHasMore.value = accountingUnknownDeliveries.value.length === 50;
   } finally { loading.value = false; }
+}
+async function loadMoreAccountingDeliveries() {
+  const rows = accountingUnknownDeliveries.value;
+  if (!rows.length || !accountingDeliveryHasMore.value) return;
+  accountingDeliveryLoadingMore.value = true;
+  try {
+    const lastId = rows[rows.length - 1].id;
+    const res = await listUnknownAccountingDeliveries(lastId, 50);
+    const nextRows = res.data ?? [];
+    accountingUnknownDeliveries.value = [...rows, ...nextRows];
+    accountingDeliveryHasMore.value = nextRows.length === 50;
+  } finally {
+    accountingDeliveryLoadingMore.value = false;
+  }
 }
 async function showAccountingDeliveryHistory(row: any) {
   accountingDeliveryHistoryTarget.value = row;
