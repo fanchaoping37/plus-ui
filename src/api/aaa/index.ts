@@ -325,19 +325,6 @@ export const reconcileAcknowledgedCoaSnapshot = (
 ): AxiosPromise<DynamicAuthorizationCoaReview> =>
   request({ url: `${aaa}/coa-operations/reviews/${operationId}/reconcile-acknowledged-snapshot`, method: 'post', data });
 
-export const adjudicateUnknownCoaOutcome = (
-  operationId: number,
-  data: {
-    reviewUuid: string;
-    outcome: 'NAS_CHANGE_APPLIED' | 'NAS_CHANGE_NOT_APPLIED';
-    observedAt: string;
-    note: string;
-    evidenceReference: string;
-  }
-): AxiosPromise<DynamicAuthorizationCoaReview> =>
-  request({ url: `${aaa}/coa-operations/reviews/${operationId}/adjudications`, method: 'post', data });
-
-
 export interface DynamicAuthorizationBatchOperation {
   id: number;
   operationUuid: string;
