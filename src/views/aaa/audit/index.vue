@@ -28,7 +28,6 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="reconcile">核对已确认 ACK 的快照</el-dropdown-item>
-                      <el-dropdown-item command="adjudicate">UNKNOWN 证据裁定</el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
                 </el-dropdown>
@@ -204,7 +203,6 @@
     <el-dialog v-model="coaReviewVisible" title="CoA 操作审查与对账" width="600px">
       <el-alert v-if="coaReviewMode === 'record'" title="仅追加人工审查证据，不改变操作状态、不发出 NAS 报文。" type="info" :closable="false" class="mb-3" />
       <el-alert v-else-if="coaReviewMode === 'reconcile'" title="仅在 NAS ACK 已被可靠记录、但本地快照提交失败时使用。服务端会校验 ACK 事件并执行精确快照 CAS。" type="warning" :closable="false" class="mb-3" />
-      <el-alert v-else title="仅用于 UNKNOWN 且具备独立证据的情况。人工裁定不伪造 NAS ACK/NAK，不会重发 NAS 命令，也不会补发上游 RADIUS 响应。" type="warning" :closable="false" class="mb-3" />
       <el-form label-width="120px">
         <el-form-item v-if="coaReviewMode === 'record'" label="审查结论">
           <el-select v-model="coaReviewForm.assessment" style="width: 100%">
@@ -213,15 +211,6 @@
             <el-option label="仅记录证据" value="EVIDENCE_RECORDED" />
             <el-option label="升级处理" value="ESCALATED" />
           </el-select>
-        </el-form-item>
-        <el-form-item v-if="coaReviewMode === 'adjudicate'" label="人工裁定">
-          <el-select v-model="coaReviewForm.outcome" style="width: 100%">
-            <el-option label="证据确认 NAS 已应用" value="NAS_CHANGE_APPLIED" />
-            <el-option label="证据确认 NAS 未应用" value="NAS_CHANGE_NOT_APPLIED" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="coaReviewMode === 'adjudicate'" label="观察时间">
-          <el-date-picker v-model="coaReviewForm.observedAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" format="YYYY-MM-DD HH:mm:ss" style="width: 100%" />
         </el-form-item>
         <el-form-item label="复核说明"><el-input v-model="coaReviewForm.note" type="textarea" maxlength="2000" show-word-limit /></el-form-item>
         <el-form-item label="证据引用"><el-input v-model="coaReviewForm.evidenceReference" maxlength="512" show-word-limit /></el-form-item>
@@ -296,12 +285,10 @@ const coaReviewVisible = ref(false);
 const coaReviewSaving = ref(false);
 const coaReviewHistory = ref<any[]>([]);
 const coaReviewTarget = ref<any>();
-const coaReviewMode = ref<'record' | 'reconcile' | 'adjudicate'>('record');
+const coaReviewMode = ref<'record' | 'reconcile'>('record');
 const coaReviewForm = reactive({
   reviewUuid: '',
   assessment: 'EVIDENCE_RECORDED' as DynamicAuthorizationCoaAssessment,
-  outcome: 'NAS_CHANGE_APPLIED' as 'NAS_CHANGE_APPLIED' | 'NAS_CHANGE_NOT_APPLIED',
-  observedAt: toLocalDateTimeInput(),
   note: '',
   evidenceReference: ''
 });
@@ -310,10 +297,6 @@ const historyVisible = ref(false);
 const reviewHistory = ref<any[]>([]);
 const reviewTarget = ref<{ kind: 'coa' | 'dynamic'; id: number }>();
 const reviewForm = reactive({ reviewUuid: '', disposition: 'ACKNOWLEDGED', note: '', evidenceReference: '' });
-function toLocalDateTimeInput(date = new Date()) {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-}
 async function refresh() {
   loading.value = true;
   try {
@@ -404,18 +387,14 @@ async function showCoaOperationHistory(row: any) {
   coaHistoryVisible.value = true;
 }
 function handleCoaReviewCommand(row: any, command: string) {
-  if (command === 'reconcile' || command === 'adjudicate') {
-    openCoaOperationReview(row, command);
-  }
+  if (command === 'reconcile') openCoaOperationReview(row, 'reconcile');
 }
-function openCoaOperationReview(row: any, mode: 'record' | 'reconcile' | 'adjudicate') {
+function openCoaOperationReview(row: any, mode: 'record' | 'reconcile') {
   coaReviewTarget.value = row;
   coaReviewMode.value = mode;
   Object.assign(coaReviewForm, {
     reviewUuid: crypto.randomUUID(),
     assessment: 'EVIDENCE_RECORDED',
-    outcome: 'NAS_CHANGE_APPLIED',
-    observedAt: toLocalDateTimeInput(),
     note: '',
     evidenceReference: ''
   });
@@ -426,10 +405,6 @@ async function submitCoaOperationReview() {
   if (!target) return;
   if (coaReviewMode.value !== 'record' && (!coaReviewForm.note.trim() || !coaReviewForm.evidenceReference.trim())) {
     ElMessage.warning('结果对账必须填写审查说明和证据引用');
-    return;
-  }
-  if (coaReviewMode.value === 'adjudicate' && !coaReviewForm.observedAt) {
-    ElMessage.warning('UNKNOWN 人工裁定必须填写实际观察时间');
     return;
   }
   coaReviewSaving.value = true;
@@ -446,14 +421,6 @@ async function submitCoaOperationReview() {
         reviewUuid: coaReviewForm.reviewUuid,
         note: coaReviewForm.note || undefined,
         evidenceReference: coaReviewForm.evidenceReference || undefined
-      });
-    } else {
-      await adjudicateUnknownCoaOutcome(target.id, {
-        reviewUuid: coaReviewForm.reviewUuid,
-        outcome: coaReviewForm.outcome,
-        observedAt: new Date(coaReviewForm.observedAt).toISOString(),
-        note: coaReviewForm.note,
-        evidenceReference: coaReviewForm.evidenceReference
       });
     }
     ElMessage.success('CoA 审查记录已保存');
