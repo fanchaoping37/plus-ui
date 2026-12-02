@@ -413,6 +413,76 @@ export const recordDynamicAuthorizationBatchReview = (
 ): AxiosPromise<DynamicAuthorizationBatchReview> =>
   request({ url: `${aaa}/coa-batch-operations/reviews/${operationId}`, method: 'post', data });
 
+export interface AccountingDeliveryUnknownReview {
+  id: number;
+  deliveryUuid: string;
+  sessionUuid: string;
+  sessionId: number;
+  sessionGeneration: number;
+  nasDeviceId: number;
+  eventType: string;
+  deliveryMode: string;
+  destinationType?: string;
+  destinationConfigVersion: number;
+  endpointHost?: string;
+  endpointPort?: number;
+  transport?: string;
+  deliveryState: string;
+  attemptCount: number;
+  lastErrorCode?: string;
+  blockedEventId?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface AccountingDeliveryAttempt {
+  id: number;
+  deliveryId: number;
+  attemptNumber: number;
+  attemptState: string;
+  startedAt: string;
+  completedAt?: string;
+  responseCode?: string;
+  errorCode?: string;
+  remoteIdentifier?: number;
+  responseAuthenticatorValid?: boolean;
+}
+export type AccountingDeliveryReviewAssessment =
+  | 'OUTCOME_STILL_UNKNOWN'
+  | 'REMOTE_RECEIPT_EVIDENCE_RECORDED'
+  | 'ESCALATED';
+export interface AccountingDeliveryReview {
+  id: number;
+  reviewUuid: string;
+  deliveryId: number;
+  actorId: number;
+  assessment: AccountingDeliveryReviewAssessment;
+  note?: string;
+  evidenceReference?: string;
+  reviewedAt: string;
+}
+export const listUnknownAccountingDeliveries = (
+  afterId = 0, limit = 50
+): AxiosPromise<AccountingDeliveryUnknownReview[]> =>
+  request({ url: `${aaa}/accounting-delivery/reviews`, method: 'get', params: { afterId, limit } });
+export const getUnknownAccountingDeliveryAttempts = (
+  deliveryId: number, limit = 100
+): AxiosPromise<AccountingDeliveryAttempt[]> =>
+  request({ url: `${aaa}/accounting-delivery/reviews/${deliveryId}/attempts`, method: 'get', params: { limit } });
+export const getUnknownAccountingDeliveryReviews = (
+  deliveryId: number, limit = 100
+): AxiosPromise<AccountingDeliveryReview[]> =>
+  request({ url: `${aaa}/accounting-delivery/reviews/${deliveryId}/history`, method: 'get', params: { limit } });
+export const recordUnknownAccountingDeliveryReview = (
+  deliveryId: number,
+  data: {
+    reviewUuid: string;
+    assessment: AccountingDeliveryReviewAssessment;
+    note?: string;
+    evidenceReference?: string;
+  }
+): AxiosPromise<AccountingDeliveryReview> =>
+  request({ url: `${aaa}/accounting-delivery/reviews/${deliveryId}`, method: 'post', data });
+
 export const listTenants = (): AxiosPromise<TenantSummary[]> => request({ url: '/system/tenant/list', method: 'get' });
 export const getTenantContext = (): AxiosPromise<TenantSummary> => request({ url: '/system/tenant/context', method: 'get' });
 export const switchTenantContext = (tenantUuid: string): AxiosPromise<TenantSummary> =>
