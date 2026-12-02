@@ -58,6 +58,26 @@
             </el-table-column>
           </el-table>
         </el-tab-pane>
+        <el-tab-pane label="Accounting UNKNOWN 投递" name="accountingDelivery">
+          <div class="flex justify-end mb-3"><el-button @click="refresh">刷新 UNKNOWN 投递</el-button></div>
+          <el-alert title="UNKNOWN 表示无法证明远端是否已处理。此工作台只查询 Attempt、追加人工证据，不会解除 Cursor 阻断、改写投递状态或重发 UDP 请求。" type="warning" :closable="false" class="mb-3" />
+          <el-table v-loading="loading" :data="accountingUnknownDeliveries">
+            <el-table-column label="投递 ID" prop="id" width="100" />
+            <el-table-column label="Session UUID" prop="sessionUuid" min-width="230" />
+            <el-table-column label="事件" prop="eventType" width="100" />
+            <el-table-column label="目的类型" prop="destinationType" width="110" />
+            <el-table-column label="投递状态" prop="deliveryState" width="130" />
+            <el-table-column label="尝试次数" prop="attemptCount" width="100" />
+            <el-table-column label="错误码" prop="lastErrorCode" min-width="220" />
+            <el-table-column label="阻断事件 ID" prop="blockedEventId" width="120" />
+            <el-table-column label="操作" fixed="right" width="180">
+              <template #default="{ row }">
+                <el-button v-hasPermi="['aaa:accounting-delivery-review:list']" link @click="showAccountingDeliveryHistory(row)">Attempt / 复核历史</el-button>
+                <el-button v-hasPermi="['aaa:accounting-delivery-review:record']" link type="primary" @click="openAccountingDeliveryReview(row)">记录证据</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
       </el-tabs>
     </el-card>
 
@@ -124,6 +144,53 @@
       </el-form>
       <template #footer><el-button @click="batchReviewVisible = false">取消</el-button><el-button type="primary" :loading="batchReviewSaving" @click="submitBatchReview">保存证据</el-button></template>
     </el-dialog>
+    <el-dialog v-model="accountingDeliveryHistoryVisible" title="Accounting UNKNOWN 投递历史" width="900px">
+      <el-descriptions v-if="accountingDeliveryHistoryTarget" :column="2" border class="mb-3">
+        <el-descriptions-item label="投递 ID">{{ accountingDeliveryHistoryTarget.id }}</el-descriptions-item>
+        <el-descriptions-item label="Delivery UUID">{{ accountingDeliveryHistoryTarget.deliveryUuid }}</el-descriptions-item>
+        <el-descriptions-item label="Session UUID">{{ accountingDeliveryHistoryTarget.sessionUuid }}</el-descriptions-item>
+        <el-descriptions-item label="Session Generation">{{ accountingDeliveryHistoryTarget.sessionGeneration }}</el-descriptions-item>
+        <el-descriptions-item label="目标端点">{{ accountingDeliveryHistoryTarget.endpointHost || '—' }}:{{ accountingDeliveryHistoryTarget.endpointPort || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="最近错误">{{ accountingDeliveryHistoryTarget.lastErrorCode || '—' }}</el-descriptions-item>
+      </el-descriptions>
+      <el-tabs>
+        <el-tab-pane label="投递 Attempt">
+          <el-table :data="accountingDeliveryAttempts">
+            <el-table-column label="次数" prop="attemptNumber" width="80" />
+            <el-table-column label="状态" prop="attemptState" width="150" />
+            <el-table-column label="开始时间" prop="startedAt" min-width="180" />
+            <el-table-column label="完成时间" prop="completedAt" min-width="180" />
+            <el-table-column label="响应码" prop="responseCode" width="120" />
+            <el-table-column label="错误码" prop="errorCode" min-width="200" />
+            <el-table-column label="响应认证器有效" prop="responseAuthenticatorValid" width="150" />
+          </el-table>
+        </el-tab-pane>
+        <el-tab-pane label="人工复核证据">
+          <el-table :data="accountingDeliveryReviews">
+            <el-table-column label="时间" prop="reviewedAt" min-width="180" />
+            <el-table-column label="结论" prop="assessment" min-width="240" />
+            <el-table-column label="管理员" prop="actorId" width="100" />
+            <el-table-column label="说明" prop="note" min-width="180" show-overflow-tooltip />
+            <el-table-column label="证据引用" prop="evidenceReference" min-width="180" show-overflow-tooltip />
+          </el-table>
+        </el-tab-pane>
+      </el-tabs>
+    </el-dialog>
+    <el-dialog v-model="accountingDeliveryReviewVisible" title="Accounting UNKNOWN 人工复核" width="620px">
+      <el-alert title="本操作只追加证据记录。即使选择“已记录远端回执证据”，也不会将 UNKNOWN 改写为成功，不会解除 Session-Destination Cursor 阻断，也不会重发 Accounting 请求。后续恢复必须由独立可验证证据和专门恢复流程完成。" type="warning" :closable="false" class="mb-3" />
+      <el-form label-width="140px">
+        <el-form-item label="证据结论">
+          <el-select v-model="accountingDeliveryReviewForm.assessment" style="width:100%">
+            <el-option label="结果仍未知" value="OUTCOME_STILL_UNKNOWN" />
+            <el-option label="已记录远端回执证据" value="REMOTE_RECEIPT_EVIDENCE_RECORDED" />
+            <el-option label="升级处理" value="ESCALATED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="复核说明"><el-input v-model="accountingDeliveryReviewForm.note" type="textarea" maxlength="2000" show-word-limit /></el-form-item>
+        <el-form-item label="独立证据引用"><el-input v-model="accountingDeliveryReviewForm.evidenceReference" maxlength="512" show-word-limit /></el-form-item>
+      </el-form>
+      <template #footer><el-button @click="accountingDeliveryReviewVisible = false">取消</el-button><el-button type="primary" :loading="accountingDeliveryReviewSaving" @click="submitAccountingDeliveryReview">追加复核证据</el-button></template>
+    </el-dialog>
     <el-dialog v-model="coaHistoryVisible" title="CoA 操作复核历史" width="820px">
       <el-table :data="coaReviewHistory">
         <el-table-column label="复核时间" prop="reviewedAt" min-width="180" />
@@ -181,11 +248,26 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { listAuthConfigurationAudit, listDynamicAuthorizationOperations, listNasSecurityAudit, listUserCredentialAudit, listCoaTasks, recordCoaTaskReview, recordDynamicAuthorizationReview, getCoaTaskReviewHistory, getDynamicAuthorizationReviewHistory, listDynamicAuthorizationCoaOperations, getDynamicAuthorizationCoaReviewHistory, recordDynamicAuthorizationCoaReview, reconcileAcknowledgedCoaSnapshot, adjudicateUnknownCoaOutcome, listDynamicAuthorizationBatchOperations, getDynamicAuthorizationBatchHistory, getDynamicAuthorizationBatchReviews, recordDynamicAuthorizationBatchReview, reconcileDynamicAuthorizationBatchAckLocally, type DynamicAuthorizationCoaAssessment, type DynamicAuthorizationBatchAssessment } from '@/api/aaa';
+import { listUnknownAccountingDeliveries, getUnknownAccountingDeliveryAttempts, getUnknownAccountingDeliveryReviews, recordUnknownAccountingDeliveryReview, type AccountingDeliveryReviewAssessment, listAuthConfigurationAudit, listDynamicAuthorizationOperations, listNasSecurityAudit, listUserCredentialAudit, listCoaTasks, recordCoaTaskReview, recordDynamicAuthorizationReview, getCoaTaskReviewHistory, getDynamicAuthorizationReviewHistory, listDynamicAuthorizationCoaOperations, getDynamicAuthorizationCoaReviewHistory, recordDynamicAuthorizationCoaReview, reconcileAcknowledgedCoaSnapshot, adjudicateUnknownCoaOutcome, listDynamicAuthorizationBatchOperations, getDynamicAuthorizationBatchHistory, getDynamicAuthorizationBatchReviews, recordDynamicAuthorizationBatchReview, reconcileDynamicAuthorizationBatchAckLocally, type DynamicAuthorizationCoaAssessment, type DynamicAuthorizationBatchAssessment } from '@/api/aaa';
 
 const activeTab = ref('nas');
 const loading = ref(false);
 const nasAudits = ref<any[]>([]), credentialAudits = ref<any[]>([]), authAudits = ref<any[]>([]), coaTasks = ref<any[]>([]), dynamicOperations = ref<any[]>([]), coaOperations = ref<any[]>([]);
+
+const accountingUnknownDeliveries = ref<any[]>([]);
+const accountingDeliveryHistoryVisible = ref(false);
+const accountingDeliveryHistoryTarget = ref<any>();
+const accountingDeliveryAttempts = ref<any[]>([]);
+const accountingDeliveryReviews = ref<any[]>([]);
+const accountingDeliveryReviewVisible = ref(false);
+const accountingDeliveryReviewSaving = ref(false);
+const accountingDeliveryReviewTarget = ref<any>();
+const accountingDeliveryReviewForm = reactive({
+  reviewUuid: '',
+  assessment: 'OUTCOME_STILL_UNKNOWN' as AccountingDeliveryReviewAssessment,
+  note: '',
+  evidenceReference: ''
+});
 
 const coaBatchOperations = ref<any[]>([]);
 const batchHistoryVisible = ref(false);
@@ -238,6 +320,7 @@ async function refresh() {
       activeTab.value === 'auth' ? await listAuthConfigurationAudit() :
       activeTab.value === 'coa' ? await listCoaTasks() :
       activeTab.value === 'coaOperations' ? await listDynamicAuthorizationCoaOperations() :
+      activeTab.value === 'accountingDelivery' ? await listUnknownAccountingDeliveries() :
       activeTab.value === 'coaBatchOperations' ? await listDynamicAuthorizationBatchOperations() :
       activeTab.value === 'dynamic' ? await listDynamicAuthorizationOperations() : await listNasSecurityAudit();
     if (activeTab.value === 'nas') nasAudits.value = res.data ?? [];
@@ -247,7 +330,51 @@ async function refresh() {
     if (activeTab.value === 'dynamic') dynamicOperations.value = res.data ?? [];
     if (activeTab.value === 'coaOperations') coaOperations.value = res.data ?? [];
     if (activeTab.value === 'coaBatchOperations') coaBatchOperations.value = res.data ?? [];
+    if (activeTab.value === 'accountingDelivery') accountingUnknownDeliveries.value = res.data ?? [];
   } finally { loading.value = false; }
+}
+async function showAccountingDeliveryHistory(row: any) {
+  accountingDeliveryHistoryTarget.value = row;
+  const [attempts, reviews] = await Promise.all([
+    getUnknownAccountingDeliveryAttempts(row.id),
+    getUnknownAccountingDeliveryReviews(row.id)
+  ]);
+  accountingDeliveryAttempts.value = attempts.data ?? [];
+  accountingDeliveryReviews.value = reviews.data ?? [];
+  accountingDeliveryHistoryVisible.value = true;
+}
+function openAccountingDeliveryReview(row: any) {
+  accountingDeliveryReviewTarget.value = row;
+  Object.assign(accountingDeliveryReviewForm, {
+    reviewUuid: crypto.randomUUID(),
+    assessment: 'OUTCOME_STILL_UNKNOWN',
+    note: '',
+    evidenceReference: ''
+  });
+  accountingDeliveryReviewVisible.value = true;
+}
+async function submitAccountingDeliveryReview() {
+  const target = accountingDeliveryReviewTarget.value;
+  if (!target) return;
+  if (accountingDeliveryReviewForm.assessment === 'REMOTE_RECEIPT_EVIDENCE_RECORDED'
+    && (!accountingDeliveryReviewForm.note.trim() || !accountingDeliveryReviewForm.evidenceReference.trim())) {
+    ElMessage.warning('记录远端回执证据时必须填写说明和独立证据引用');
+    return;
+  }
+  accountingDeliveryReviewSaving.value = true;
+  try {
+    await recordUnknownAccountingDeliveryReview(target.id, {
+      reviewUuid: accountingDeliveryReviewForm.reviewUuid,
+      assessment: accountingDeliveryReviewForm.assessment,
+      note: accountingDeliveryReviewForm.note || undefined,
+      evidenceReference: accountingDeliveryReviewForm.evidenceReference || undefined
+    });
+    ElMessage.success('Accounting UNKNOWN 复核证据已追加；投递状态和 Cursor 保持不变');
+    accountingDeliveryReviewVisible.value = false;
+    await refresh();
+  } finally {
+    accountingDeliveryReviewSaving.value = false;
+  }
 }
 async function showCoaHistory(row: any) { const res = await getCoaTaskReviewHistory(row.id); reviewHistory.value = res.data ?? []; historyVisible.value = true; }
 async function showDynamicHistory(row: any) { const res = await getDynamicAuthorizationReviewHistory(row.id); reviewHistory.value = res.data ?? []; historyVisible.value = true; }
