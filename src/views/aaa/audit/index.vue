@@ -206,8 +206,8 @@
       <el-form label-width="120px">
         <el-form-item v-if="coaReviewMode === 'record'" label="审查结论">
           <el-select v-model="coaReviewForm.assessment" style="width: 100%">
-            <el-option label="确认 NAS 已变更" value="NAS_CHANGE_CONFIRMED" />
-            <el-option label="未确认变更" value="NAS_CHANGE_NOT_CONFIRMED" />
+            <el-option label="人工报告：确认 NAS 已变更（仅记录）" value="NAS_CHANGE_CONFIRMED" />
+            <el-option label="人工报告：未确认变更（仅记录）" value="NAS_CHANGE_NOT_CONFIRMED" />
             <el-option label="仅记录证据" value="EVIDENCE_RECORDED" />
             <el-option label="升级处理" value="ESCALATED" />
           </el-select>
