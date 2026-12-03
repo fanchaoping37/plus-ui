@@ -206,14 +206,14 @@ function formatTime(value?: string) { return value ? new Date(value).toLocaleStr
 function formatBytes(value?: string | number) {
   if (value === undefined || value === null || value === '') return '-';
   try {
-    let amount = BigInt(value);
+    const bytes = BigInt(value);
     const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
     let index = 0;
-    while (amount >= 1024n && index < units.length - 1) { amount /= 1024n; index++; }
-    if (index === 0) return amount.toString() + ' B';
-    const scale = 100n;
-    const whole = amount / scale;
-    const fraction = (amount % scale).toString().padStart(2, '0');
+    let divisor = 1n;
+    while (bytes >= divisor * 1024n && index < units.length - 1) { divisor *= 1024n; index++; }
+    if (index === 0) return bytes.toString() + ' B';
+    const whole = bytes / divisor;
+    const fraction = ((bytes % divisor) * 100n / divisor).toString().padStart(2, '0');
     return whole.toString() + '.' + fraction + ' ' + units[index];
   } catch { return String(value); }
 }
