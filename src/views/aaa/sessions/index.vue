@@ -62,7 +62,7 @@
           </el-table>
         </el-tab-pane>
 
-        <el-tab-pane v-if="checkPermi(['aaa:accounting:event:list'])" label="Accounting 原始事件" name="events">
+        <el-tab-pane v-if="checkPermi(['aaa:accounting:event:list'])" label="Accounting 事件记录" name="events">
           <div class="mb-3 flex flex-wrap items-center gap-2">
             <el-select v-model="eventType" clearable placeholder="全部事件类型" style="width: 160px" @change="search">
               <el-option v-for="item in eventTypes" :key="item" :label="item" :value="item" />
