@@ -19,7 +19,7 @@
         <el-form-item label="Acct-Session-Id">
           <el-input v-model="filters.acctSessionId" clearable placeholder="精确匹配会话 ID" @keyup.enter="search" />
         </el-form-item>
-        <el-form-item label="Accounting 时间范围">
+        <el-form-item v-if="activeTab !== 'sessions'" label="Accounting 时间范围">
           <el-date-picker v-model="timeRange" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ssZ" range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间" />
         </el-form-item>
         <el-form-item>
