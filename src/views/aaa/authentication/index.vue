@@ -66,8 +66,8 @@ const conditionsText = ref('[\n  { "conditionGroup": 1, "type": "NAS_IDENTITY", 
 async function refresh() {
   loading.value = true;
   try {
-    if (activeTab.value === 'providers') { const res = await listAuthProviders(); providers.value = res.data ?? []; }
-    else { const [p, a] = await Promise.all([listAuthPolicies(), listAuthProviders()]); policies.value = p.data ?? []; providers.value = a.data ?? []; }
+    if (activeTab.value === 'providers') { const res = await listAuthProviders(); providers.value = (res.data ?? []).filter(item => ['LOCAL_CREDENTIAL', 'UPSTREAM_RADIUS'].includes(item.providerType)); }
+    else { const [p, a] = await Promise.all([listAuthPolicies(), listAuthProviders()]); policies.value = p.data ?? []; providers.value = (a.data ?? []).filter(item => ['LOCAL_CREDENTIAL', 'UPSTREAM_RADIUS'].includes(item.providerType)); }
   } finally { loading.value = false; }
 }
 function applyProviderTemplate(type: ProviderType) {
