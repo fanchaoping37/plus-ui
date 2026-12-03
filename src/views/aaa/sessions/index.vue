@@ -29,7 +29,7 @@
       </el-form>
 
       <el-tabs v-model="activeTab" @tab-change="onTabChange">
-        <el-tab-pane v-hasPermi="['aaa:session:list']" label="在线 / 历史会话" name="sessions">
+        <el-tab-pane v-if="checkPermi(['aaa:session:list'])" label="在线 / 历史会话" name="sessions">
           <div class="mb-3 flex flex-wrap items-center gap-2">
             <el-select v-model="sessionState" clearable placeholder="全部会话状态" style="width: 160px" @change="search">
               <el-option label="在线 OPEN" value="OPEN" />
@@ -62,7 +62,7 @@
           </el-table>
         </el-tab-pane>
 
-        <el-tab-pane v-hasPermi="['aaa:accounting:event:list']" label="Accounting 原始事件" name="events">
+        <el-tab-pane v-if="checkPermi(['aaa:accounting:event:list'])" label="Accounting 原始事件" name="events">
           <div class="mb-3 flex flex-wrap items-center gap-2">
             <el-select v-model="eventType" clearable placeholder="全部事件类型" style="width: 160px" @change="search">
               <el-option v-for="item in eventTypes" :key="item" :label="item" :value="item" />
@@ -88,7 +88,7 @@
           </el-table>
         </el-tab-pane>
 
-        <el-tab-pane v-hasPermi="['aaa:accounting:usage:list']" label="Usage Fact 计量" name="usage">
+        <el-tab-pane v-if="checkPermi(['aaa:accounting:usage:list'])" label="Usage Fact 计量" name="usage">
           <div class="mb-3 flex flex-wrap items-center gap-2">
             <el-select v-model="qualityStatus" clearable placeholder="全部质量状态" style="width: 180px" @change="search">
               <el-option label="READY 可计费" value="READY" />
