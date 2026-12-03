@@ -77,6 +77,28 @@
             </el-table-column>
           </el-table>
         </el-tab-pane>
+        <el-tab-pane label="额度续租 UNKNOWN" name="quotaRenewal">
+          <div class="flex justify-end mb-3"><el-button @click="refresh">刷新待复核续租</el-button></div>
+          <el-alert title="这里只记录人工调查证据，不代表 NAS 状态查询结果；不会确认 ACK/NAK、释放额度预留、解除 Session-generation claim 或重发 CoA。" type="warning" :closable="false" class="mb-3" />
+          <el-table v-loading="loading" :data="quotaRenewalOperations">
+            <el-table-column label="操作 ID" prop="id" width="100" />
+            <el-table-column label="状态" prop="operationState" width="140" />
+            <el-table-column label="Session ID" prop="sessionId" width="110" />
+            <el-table-column label="Session UUID" prop="sessionUuid" min-width="230" />
+            <el-table-column label="Generation" prop="sessionGeneration" width="110" />
+            <el-table-column label="额度维度" prop="quotaDimension" width="140" />
+            <el-table-column label="续租额度" prop="grantAmount" width="110" />
+            <el-table-column label="NAS ID" prop="nasDeviceId" width="90" />
+            <el-table-column label="发起时间" prop="dispatchIntentAt" min-width="180" />
+            <el-table-column label="操作" fixed="right" width="160">
+              <template #default="{ row }">
+                <el-button v-hasPermi="['aaa:dynamic-auth-review:list']" link @click="showQuotaRenewalHistory(row)">历史</el-button>
+                <el-button v-hasPermi="['aaa:dynamic-auth-review:record']" link type="primary" @click="openQuotaRenewalReview(row)">记录证据</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div class="flex justify-end mt-3"><el-button v-if="quotaRenewalHasMore" :loading="quotaRenewalLoadingMore" @click="loadMoreQuotaRenewals">加载更多</el-button></div>
+        </el-tab-pane>
       </el-tabs>
     </el-card>
 
@@ -231,17 +253,66 @@
       <el-form label-width="110px"><el-form-item label="复核结论"><el-select v-model="reviewForm.disposition" style="width: 100%"><el-option label="已确认 ACK" value="ACKNOWLEDGED" /><el-option label="升级处理" value="ESCALATED" /><el-option label="已记录证据" value="EVIDENCE_RECORDED" /></el-select></el-form-item><el-form-item label="复核说明"><el-input v-model="reviewForm.note" type="textarea" maxlength="2000" /></el-form-item><el-form-item label="证据引用"><el-input v-model="reviewForm.evidenceReference" maxlength="512" /></el-form-item></el-form>
       <template #footer><el-button @click="reviewVisible = false">取消</el-button><el-button type="primary" @click="submitReview">保存复核</el-button></template>
     </el-dialog>
+    <el-dialog v-model="quotaRenewalHistoryVisible" title="额度续租 UNKNOWN 复核历史" width="820px">
+      <el-descriptions v-if="quotaRenewalHistoryTarget" :column="2" border class="mb-3">
+        <el-descriptions-item label="操作 ID">{{ quotaRenewalHistoryTarget.id }}</el-descriptions-item>
+        <el-descriptions-item label="操作状态">{{ quotaRenewalHistoryTarget.operationState }}</el-descriptions-item>
+        <el-descriptions-item label="Session UUID">{{ quotaRenewalHistoryTarget.sessionUuid }}</el-descriptions-item>
+        <el-descriptions-item label="Session Generation">{{ quotaRenewalHistoryTarget.sessionGeneration }}</el-descriptions-item>
+        <el-descriptions-item label="NAS 交接时间">{{ quotaRenewalHistoryTarget.transportHandoffAt || '未知' }}</el-descriptions-item>
+        <el-descriptions-item label="下次复核时间">{{ quotaRenewalHistoryTarget.nextReconcileAt || '—' }}</el-descriptions-item>
+      </el-descriptions>
+      <el-alert title="管理员记录是审计线索，不是可信 NAS 事实；此页面没有终态裁决能力。" type="warning" :closable="false" class="mb-3" />
+      <el-table :data="quotaRenewalReviews">
+        <el-table-column label="时间" prop="reviewedAt" min-width="180" />
+        <el-table-column label="记录类型" prop="assessment" width="190" />
+        <el-table-column label="管理员" prop="actorId" width="100" />
+        <el-table-column label="说明" prop="note" min-width="180" show-overflow-tooltip />
+        <el-table-column label="证据引用" prop="evidenceReference" min-width="180" show-overflow-tooltip />
+      </el-table>
+    </el-dialog>
+    <el-dialog v-model="quotaRenewalReviewVisible" title="追加额度续租调查证据" width="620px">
+      <el-alert title="本操作只追加审计证据。不能据此把 UNKNOWN 改成 ACK/NAK，不能释放额度，也不能再次发送原 CoA。" type="warning" :closable="false" class="mb-3" />
+      <el-form label-width="130px">
+        <el-form-item label="记录类型">
+          <el-select v-model="quotaRenewalReviewForm.assessment" style="width:100%">
+            <el-option label="结果仍未知" value="OUTCOME_STILL_UNKNOWN" />
+            <el-option label="追加调查证据" value="EVIDENCE_RECORDED" />
+            <el-option label="升级处理" value="ESCALATED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="调查说明"><el-input v-model="quotaRenewalReviewForm.note" type="textarea" maxlength="2000" show-word-limit /></el-form-item>
+        <el-form-item label="证据引用"><el-input v-model="quotaRenewalReviewForm.evidenceReference" maxlength="512" show-word-limit /></el-form-item>
+      </el-form>
+      <template #footer><el-button @click="quotaRenewalReviewVisible = false">取消</el-button><el-button type="primary" :loading="quotaRenewalReviewSaving" @click="submitQuotaRenewalReview">追加证据</el-button></template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { listUnknownAccountingDeliveries, getUnknownAccountingDeliveryAttempts, getUnknownAccountingDeliveryReviews, recordUnknownAccountingDeliveryReview, type AccountingDeliveryReviewAssessment, listAuthConfigurationAudit, listDynamicAuthorizationOperations, listNasSecurityAudit, listUserCredentialAudit, listCoaTasks, recordCoaTaskReview, recordDynamicAuthorizationReview, getCoaTaskReviewHistory, getDynamicAuthorizationReviewHistory, listDynamicAuthorizationCoaOperations, getDynamicAuthorizationCoaReviewHistory, recordDynamicAuthorizationCoaReview, reconcileAcknowledgedCoaSnapshot, listDynamicAuthorizationBatchOperations, getDynamicAuthorizationBatchHistory, getDynamicAuthorizationBatchReviews, recordDynamicAuthorizationBatchReview, reconcileDynamicAuthorizationBatchAckLocally, type DynamicAuthorizationCoaAssessment, type DynamicAuthorizationBatchAssessment } from '@/api/aaa';
+import { listUnknownAccountingDeliveries, getUnknownAccountingDeliveryAttempts, getUnknownAccountingDeliveryReviews, recordUnknownAccountingDeliveryReview, type AccountingDeliveryReviewAssessment, listAuthConfigurationAudit, listDynamicAuthorizationOperations, listNasSecurityAudit, listUserCredentialAudit, listCoaTasks, recordCoaTaskReview, recordDynamicAuthorizationReview, getCoaTaskReviewHistory, getDynamicAuthorizationReviewHistory, listDynamicAuthorizationCoaOperations, getDynamicAuthorizationCoaReviewHistory, recordDynamicAuthorizationCoaReview, reconcileAcknowledgedCoaSnapshot, listDynamicAuthorizationBatchOperations, getDynamicAuthorizationBatchHistory, getDynamicAuthorizationBatchReviews, recordDynamicAuthorizationBatchReview, reconcileDynamicAuthorizationBatchAckLocally, type DynamicAuthorizationCoaAssessment, type DynamicAuthorizationBatchAssessment, listQuotaRenewalUnknownOperations, getQuotaRenewalReviewHistory, recordQuotaRenewalReview, type QuotaRenewalReviewAssessment } from '@/api/aaa';
 
 const activeTab = ref('nas');
 const loading = ref(false);
 const nasAudits = ref<any[]>([]), credentialAudits = ref<any[]>([]), authAudits = ref<any[]>([]), coaTasks = ref<any[]>([]), dynamicOperations = ref<any[]>([]), coaOperations = ref<any[]>([]);
+
+const quotaRenewalOperations = ref<any[]>([]);
+const quotaRenewalHasMore = ref(false);
+const quotaRenewalLoadingMore = ref(false);
+const quotaRenewalHistoryVisible = ref(false);
+const quotaRenewalHistoryTarget = ref<any>();
+const quotaRenewalReviews = ref<any[]>([]);
+const quotaRenewalReviewVisible = ref(false);
+const quotaRenewalReviewSaving = ref(false);
+const quotaRenewalReviewTarget = ref<any>();
+const quotaRenewalReviewForm = reactive({
+  reviewUuid: '',
+  assessment: 'OUTCOME_STILL_UNKNOWN' as QuotaRenewalReviewAssessment,
+  note: '',
+  evidenceReference: ''
+});
 
 const accountingUnknownDeliveries = ref<any[]>([]);
 const accountingDeliveryHasMore = ref(false);
@@ -306,6 +377,7 @@ async function refresh() {
       activeTab.value === 'coa' ? await listCoaTasks() :
       activeTab.value === 'coaOperations' ? await listDynamicAuthorizationCoaOperations() :
       activeTab.value === 'accountingDelivery' ? await listUnknownAccountingDeliveries() :
+      activeTab.value === 'quotaRenewal' ? await listQuotaRenewalUnknownOperations() :
       activeTab.value === 'coaBatchOperations' ? await listDynamicAuthorizationBatchOperations() :
       activeTab.value === 'dynamic' ? await listDynamicAuthorizationOperations() : await listNasSecurityAudit();
     if (activeTab.value === 'nas') nasAudits.value = res.data ?? [];
@@ -316,6 +388,8 @@ async function refresh() {
     if (activeTab.value === 'coaOperations') coaOperations.value = res.data ?? [];
     if (activeTab.value === 'coaBatchOperations') coaBatchOperations.value = res.data ?? [];
     if (activeTab.value === 'accountingDelivery') accountingUnknownDeliveries.value = res.data ?? [];
+    if (activeTab.value === 'quotaRenewal') quotaRenewalOperations.value = res.data ?? [];
+    if (activeTab.value === 'quotaRenewal') quotaRenewalHasMore.value = quotaRenewalOperations.value.length === 50;
     if (activeTab.value === 'accountingDelivery') accountingDeliveryHasMore.value = accountingUnknownDeliveries.value.length === 50;
   } finally { loading.value = false; }
 }
@@ -498,5 +572,58 @@ async function submitReview() {
   else await recordDynamicAuthorizationReview(reviewTarget.value.id, payload);
   ElMessage.success('人工复核记录已保存'); reviewVisible.value = false; await refresh();
 }
+async function loadMoreQuotaRenewals() {
+  const rows = quotaRenewalOperations.value;
+  if (!rows.length || !quotaRenewalHasMore.value) return;
+  quotaRenewalLoadingMore.value = true;
+  try {
+    const res = await listQuotaRenewalUnknownOperations(rows[rows.length - 1].id, 50);
+    const nextRows = res.data ?? [];
+    quotaRenewalOperations.value = [...rows, ...nextRows];
+    quotaRenewalHasMore.value = nextRows.length === 50;
+  } finally { quotaRenewalLoadingMore.value = false; }
+}
+async function showQuotaRenewalHistory(row: any) {
+  quotaRenewalHistoryTarget.value = row;
+  const res = await getQuotaRenewalReviewHistory(row.id);
+  quotaRenewalReviews.value = res.data ?? [];
+  quotaRenewalHistoryVisible.value = true;
+}
+function openQuotaRenewalReview(row: any) {
+  quotaRenewalReviewTarget.value = row;
+  Object.assign(quotaRenewalReviewForm, {
+    reviewUuid: crypto.randomUUID(),
+    assessment: 'OUTCOME_STILL_UNKNOWN',
+    note: '',
+    evidenceReference: ''
+  });
+  quotaRenewalReviewVisible.value = true;
+}
+async function submitQuotaRenewalReview() {
+  const target = quotaRenewalReviewTarget.value;
+  if (!target) return;
+  if (quotaRenewalReviewForm.assessment === 'EVIDENCE_RECORDED'
+    && (!quotaRenewalReviewForm.note.trim() || !quotaRenewalReviewForm.evidenceReference.trim())) {
+    ElMessage.warning('追加调查证据必须填写说明和证据引用');
+    return;
+  }
+  if (quotaRenewalReviewForm.assessment === 'ESCALATED' && !quotaRenewalReviewForm.note.trim()) {
+    ElMessage.warning('升级处理必须填写说明');
+    return;
+  }
+  quotaRenewalReviewSaving.value = true;
+  try {
+    await recordQuotaRenewalReview(target.id, {
+      reviewUuid: quotaRenewalReviewForm.reviewUuid,
+      assessment: quotaRenewalReviewForm.assessment,
+      note: quotaRenewalReviewForm.note || undefined,
+      evidenceReference: quotaRenewalReviewForm.evidenceReference || undefined
+    });
+    ElMessage.success('额度续租调查证据已追加；UNKNOWN 状态与额度预留保持不变');
+    quotaRenewalReviewVisible.value = false;
+    await refresh();
+  } finally { quotaRenewalReviewSaving.value = false; }
+}
+
 onMounted(refresh);
 </script>
