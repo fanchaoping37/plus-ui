@@ -22,12 +22,12 @@
 
     <el-dialog v-model="providerVisible" :title="editingProvider ? '编辑认证 Provider 草稿' : '创建认证 Provider 草稿' width="760px" destroy-on-close>
       <el-form label-width="135px">
-        <el-form-item label="Provider ID"><el-input v-model="providerForm.providerId" maxlength="64" /></el-form-item><el-form-item label="版本"><el-input v-model="providerForm.providerVersion" maxlength="64" placeholder="例如 1.0.0" /></el-form-item>
+        <el-form-item label="Provider ID"><el-input v-model="providerForm.providerId" maxlength="64" :disabled="!!editingProvider" /></el-form-item><el-form-item label="版本"><el-input v-model="providerForm.providerVersion" maxlength="64" placeholder="例如 1.0.0" :disabled="!!editingProvider" /></el-form-item>
         <el-form-item label="显示名称"><el-input v-model="providerForm.displayName" maxlength="128" /></el-form-item>
-        <el-form-item label="Provider 类型"><el-select v-model="providerForm.providerType" style="width: 100%" @change="applyProviderTemplate"><el-option v-for="item in providerTypes" :key="item" :label="item" :value="item" /></el-select></el-form-item>
+        <el-form-item label="Provider 类型"><el-select v-model="providerForm.providerType" style="width: 100%" :disabled="!!editingProvider" @change="applyProviderTemplate"><el-option v-for="item in providerTypes" :key="item" :label="item" :value="item" /></el-select></el-form-item>
         <el-form-item label="JSON 配置"><div class="w-full"><el-alert v-if="editingProvider" title="后端未提供配置正文读取接口；编辑时请提交完整的新配置 JSON，不能只填写差异字段。" type="warning" :closable="false" class="mb-2" /><el-input v-model="providerConfigText" type="textarea" :rows="12" /></div></el-form-item>
       </el-form>
-      <template #footer><el-button @click="providerVisible = false">取消</el-button><el-button type="primary" @click="submitProvider">创建草稿</el-button></template>
+      <template #footer><el-button @click="providerVisible = false">取消</el-button><el-button type="primary" @click="submitProvider">{{ editingProvider ? '保存草稿' : '创建草稿' }}</el-button></template>
     </el-dialog>
 
     <el-dialog v-model="policyVisible" :title="editingPolicy ? '编辑认证策略草稿' : '创建认证策略草稿' width="820px" destroy-on-close>
@@ -47,7 +47,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { createAuthPolicy, createAuthProvider, discardAuthPolicy, discardAuthProvider, listAuthPolicies, listAuthProviders, publishAuthPolicy, publishAuthProvider, rollbackAuthPolicy, updateAuthPolicy, updateAuthProvider, type AuthPolicy, type AuthProvider, type ProviderType } from '@/api/aaa';
+import { createAuthPolicy, createAuthProvider, discardAuthPolicy, discardAuthProvider, getAuthProviderDraftConfiguration, listAuthPolicies, listAuthProviders, publishAuthPolicy, publishAuthProvider, rollbackAuthPolicy, updateAuthPolicy, updateAuthProvider, type AuthPolicy, type AuthProvider, type ProviderType } from '@/api/aaa';
 
 const activeTab = ref('providers');
 const loading = ref(false);
@@ -57,7 +57,7 @@ const providerVisible = ref(false);
 const editingProvider = ref<AuthProvider>();
 const policyVisible = ref(false);
 const editingPolicy = ref<AuthPolicy>();
-const providerTypes: ProviderType[] = ['LOCAL_CREDENTIAL', 'LDAP', 'ACTIVE_DIRECTORY', 'UPSTREAM_RADIUS', 'EAP'];
+const providerTypes: ProviderType[] = ['LOCAL_CREDENTIAL', 'UPSTREAM_RADIUS'];
 const providerForm = reactive({ providerId: '', providerVersion: '1.0.0', displayName: '', providerType: 'LOCAL_CREDENTIAL' as ProviderType });
 const providerConfigText = ref('{}');
 const policyForm = reactive({ policyId: '', policyVersion: '1.0.0', policyName: '', priority: 100, providerId: '', providerVersion: '', providerType: 'LOCAL_CREDENTIAL' as ProviderType, decision: 'AUTHENTICATE' as 'AUTHENTICATE' | 'REJECT', enabled: true });
@@ -95,11 +95,21 @@ function applyProviderTemplate(type: ProviderType) {
   }
 }
 function openProvider() { editingProvider.value = undefined; Object.assign(providerForm, { providerId: '', providerVersion: '1.0.0', displayName: '', providerType: 'LOCAL_CREDENTIAL' }); providerConfigText.value = '{}'; providerVisible.value = true; }
-function openEditProvider(row: AuthProvider) {
+async function openEditProvider(row: AuthProvider) {
   editingProvider.value = row;
-  Object.assign(providerForm, { providerId: row.providerId, providerVersion: row.providerVersion, displayName: row.displayName, providerType: row.providerType });
-  applyProviderTemplate(row.providerType);
-  providerVisible.value = true;
+  try {
+    const res = await getAuthProviderDraftConfiguration(row.providerId, row.providerVersion);
+    Object.assign(providerForm, {
+      providerId: res.data.providerId,
+      providerVersion: res.data.providerVersion,
+      displayName: res.data.displayName,
+      providerType: res.data.providerType
+    });
+    providerConfigText.value = JSON.stringify(res.data.configuration ?? {}, null, 2);
+    providerVisible.value = true;
+  } catch {
+    editingProvider.value = undefined;
+  }
 }
 async function submitProvider() {
   try {
