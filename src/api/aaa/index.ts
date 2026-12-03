@@ -126,6 +126,14 @@ export interface AuthProvider {
   contentSha256: string;
   lifecycleStatus: LifecycleStatus;
 }
+export interface AuthProviderDraftConfiguration {
+  providerId: string;
+  providerVersion: string;
+  providerType: ProviderType;
+  displayName: string;
+  contentSha256: string;
+  configuration: Record<string, unknown>;
+}
 export interface AuthPolicyCondition {
   conditionGroup: number;
   type: string;
@@ -293,6 +301,8 @@ export const changeRadiusDeviceStatus = (id: number, status: string) =>
   request({ url: `${aaa}/devices/${id}/status`, method: 'put', data: { status } });
 
 export const listAuthProviders = (): AxiosPromise<AuthProvider[]> => request({ url: `${aaa}/auth-providers`, method: 'get' });
+export const getAuthProviderDraftConfiguration = (providerId: string, version: string): AxiosPromise<AuthProviderDraftConfiguration> =>
+  request({ url: `${aaa}/auth-providers/${providerId}/versions/${version}/draft`, method: 'get' });
 export const createAuthProvider = (data: { providerId: string; providerVersion: string; providerType: ProviderType; displayName: string; configuration: Record<string, unknown> }) =>
   request({ url: `${aaa}/auth-providers`, method: 'post', data });
 export const updateAuthProvider = (providerId: string, version: string, data: { expectedContentSha256: string; displayName: string; configuration: Record<string, unknown> }) =>
