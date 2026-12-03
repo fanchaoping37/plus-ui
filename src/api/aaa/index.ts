@@ -535,3 +535,46 @@ export const createTenant = (data: { tenantCode: string; tenantName: string }): 
   request({ url: '/system/tenant', method: 'post', data });
 export const grantTenantAdministrator = (tenantUuid: string, adminUserId: number) =>
   request({ url: `/system/tenant/${tenantUuid}/administrators/${adminUserId}`, method: 'post' });
+
+
+export interface QuotaRenewalUnknownOperation {
+  id: number;
+  operationUuid: string;
+  sessionUuid: string;
+  sessionId: number;
+  sessionGeneration: number;
+  leaseUuid: string;
+  quotaDimension: 'ONLINE_SECONDS' | 'TRAFFIC_BYTES';
+  grantAmount: number;
+  nasDeviceId: number;
+  operationState: 'UNKNOWN' | 'REVIEW_REQUIRED';
+  nasErrorCause?: number;
+  dispatchIntentAt: string;
+  transportHandoffAt?: string;
+  nextReconcileAt?: string;
+  resolvedAt?: string;
+}
+export type QuotaRenewalReviewAssessment = 'OUTCOME_STILL_UNKNOWN' | 'EVIDENCE_RECORDED' | 'ESCALATED';
+export interface QuotaRenewalReview {
+  id: number;
+  reviewUuid: string;
+  operationId: number;
+  actorId: number;
+  assessment: QuotaRenewalReviewAssessment;
+  note?: string;
+  evidenceReference?: string;
+  reviewedAt: string;
+}
+export const listQuotaRenewalUnknownOperations = (
+  afterId = 0, limit = 50
+): AxiosPromise<QuotaRenewalUnknownOperation[]> =>
+  request({ url: `${aaa}/quota-renewal/reviews`, method: 'get', params: { afterId, limit } });
+export const getQuotaRenewalReviewHistory = (
+  operationId: number, limit = 100
+): AxiosPromise<QuotaRenewalReview[]> =>
+  request({ url: `${aaa}/quota-renewal/reviews/${operationId}/history`, method: 'get', params: { limit } });
+export const recordQuotaRenewalReview = (
+  operationId: number,
+  data: { reviewUuid: string; assessment: QuotaRenewalReviewAssessment; note?: string; evidenceReference?: string }
+): AxiosPromise<QuotaRenewalReview> =>
+  request({ url: `${aaa}/quota-renewal/reviews/${operationId}`, method: 'post', data });
