@@ -142,7 +142,7 @@ const filters = reactive({ nasIdentity: '', userName: '', acctSessionId: '' });
 function defaultTimeRange() {
   const end = new Date();
   const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
-  return [start.toISOString().replace(/\\.\\d{3}Z$/, 'Z'), end.toISOString().replace(/\\.\\d{3}Z$/, 'Z')];
+  return [start.toISOString().replace(/\.\d{3}Z$/, 'Z'), end.toISOString().replace(/\.\d{3}Z$/, 'Z')];
 }
 const timeRange = ref<string[]>(defaultTimeRange());
 const sessionState = ref<'OPEN' | 'CLOSED' | ''>('OPEN');
