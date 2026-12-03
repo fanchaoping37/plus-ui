@@ -25,7 +25,7 @@
         <el-form-item label="Provider ID"><el-input v-model="providerForm.providerId" maxlength="64" :disabled="!!editingProvider" /></el-form-item><el-form-item label="版本"><el-input v-model="providerForm.providerVersion" maxlength="64" placeholder="例如 1.0.0" :disabled="!!editingProvider" /></el-form-item>
         <el-form-item label="显示名称"><el-input v-model="providerForm.displayName" maxlength="128" /></el-form-item>
         <el-form-item label="Provider 类型"><el-select v-model="providerForm.providerType" style="width: 100%" :disabled="!!editingProvider" @change="applyProviderTemplate"><el-option v-for="item in providerTypes" :key="item" :label="item" :value="item" /></el-select></el-form-item>
-        <el-form-item label="JSON 配置"><div class="w-full"><el-alert v-if="editingProvider" title="后端未提供配置正文读取接口；编辑时请提交完整的新配置 JSON，不能只填写差异字段。" type="warning" :closable="false" class="mb-2" /><el-input v-model="providerConfigText" type="textarea" :rows="12" /></div></el-form-item>
+        <el-form-item label="JSON 配置"><div class="w-full"><el-alert v-if="editingProvider" title="草稿配置按 Provider ID 和版本读取，并校验内容 SHA-256；只返回 Secret 引用，不返回明文凭据。保存时提交完整配置 JSON。" type="warning" :closable="false" class="mb-2" /><el-input v-model="providerConfigText" type="textarea" :rows="12" /></div></el-form-item>
       </el-form>
       <template #footer><el-button @click="providerVisible = false">取消</el-button><el-button type="primary" @click="submitProvider">{{ editingProvider ? '保存草稿' : '创建草稿' }}</el-button></template>
     </el-dialog>
@@ -107,8 +107,9 @@ async function openEditProvider(row: AuthProvider) {
     });
     providerConfigText.value = JSON.stringify(res.data.configuration ?? {}, null, 2);
     providerVisible.value = true;
-  } catch {
+  } catch (error) {
     editingProvider.value = undefined;
+    ElMessage.error(error instanceof Error ? error.message : '无法读取 Provider 草稿配置');
   }
 }
 async function submitProvider() {
