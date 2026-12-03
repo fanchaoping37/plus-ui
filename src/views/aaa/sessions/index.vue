@@ -19,7 +19,7 @@
         <el-form-item label="Acct-Session-Id">
           <el-input v-model="filters.acctSessionId" clearable placeholder="精确匹配会话 ID" @keyup.enter="search" />
         </el-form-item>
-        <el-form-item label="时间范围">
+        <el-form-item label="Accounting 时间范围">
           <el-date-picker v-model="timeRange" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ssZ" range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间" />
         </el-form-item>
         <el-form-item>
@@ -130,6 +130,7 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
 import {
   listRadiusAccountingEvents, listRadiusSessions, listRadiusUsageFacts,
   type RadiusAccountingEventAdmin, type RadiusSessionAdmin, type RadiusUsageFactAdmin
@@ -138,7 +139,12 @@ import {
 const loading = ref(false);
 const activeTab = ref<'sessions' | 'events' | 'usage'>('sessions');
 const filters = reactive({ nasIdentity: '', userName: '', acctSessionId: '' });
-const timeRange = ref<string[]>([]);
+function defaultTimeRange() {
+  const end = new Date();
+  const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+  return [start.toISOString().replace(/\\.\\d{3}Z$/, 'Z'), end.toISOString().replace(/\\.\\d{3}Z$/, 'Z')];
+}
+const timeRange = ref<string[]>(defaultTimeRange());
 const sessionState = ref<'OPEN' | 'CLOSED' | ''>('OPEN');
 const eventType = ref('');
 const projectionStatus = ref('');
@@ -151,18 +157,13 @@ const total = ref(0);
 const page = ref(1);
 const size = ref(20);
 
-function timeParams() {
-  if (!timeRange.value || timeRange.value.length !== 2) return {};
-  return { occurredFrom: timeRange.value[0], occurredTo: timeRange.value[1], startedFrom: timeRange.value[0], startedTo: timeRange.value[1] };
-}
 function baseParams() {
   return {
     nasIdentity: filters.nasIdentity.trim() || undefined,
     userName: filters.userName.trim() || undefined,
     acctSessionId: filters.acctSessionId.trim() || undefined,
     page: page.value,
-    size: size.value,
-    ...timeParams()
+    size: size.value
   };
 }
 async function load() {
@@ -174,11 +175,13 @@ async function load() {
       sessions.value = res.data?.rows ?? [];
       total.value = res.data?.total ?? 0;
     } else if (activeTab.value === 'events') {
-      const res = await listRadiusAccountingEvents({ ...params, eventType: eventType.value || undefined, projectionStatus: projectionStatus.value.trim() || undefined });
+      if (!params.nasIdentity && !timeRange.value?.[0]) { ElMessage.warning('查询 Accounting 事件时，请指定 NAS Identity 或开始时间'); return; }
+      const res = await listRadiusAccountingEvents({ ...params, occurredFrom: timeRange.value?.[0], occurredTo: timeRange.value?.[1], eventType: eventType.value || undefined, projectionStatus: projectionStatus.value.trim() || undefined });
       events.value = res.data?.rows ?? [];
       total.value = res.data?.total ?? 0;
     } else {
-      const res = await listRadiusUsageFacts({ ...params, qualityStatus: qualityStatus.value || undefined });
+      if (!params.nasIdentity && !timeRange.value?.[0]) { ElMessage.warning('查询 Usage Fact 时，请指定 NAS Identity 或开始时间'); return; }
+      const res = await listRadiusUsageFacts({ ...params, occurredFrom: timeRange.value?.[0], occurredTo: timeRange.value?.[1], qualityStatus: qualityStatus.value || undefined });
       usageFacts.value = res.data?.rows ?? [];
       total.value = res.data?.total ?? 0;
     }
@@ -189,7 +192,7 @@ async function load() {
 function search() { page.value = 1; load(); }
 function reset() {
   Object.assign(filters, { nasIdentity: '', userName: '', acctSessionId: '' });
-  timeRange.value = [];
+  timeRange.value = defaultTimeRange();
   sessionState.value = 'OPEN';
   eventType.value = '';
   projectionStatus.value = '';
