@@ -131,13 +131,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
+import { checkPermi } from '@/utils/permission';
 import {
   listRadiusAccountingEvents, listRadiusSessions, listRadiusUsageFacts,
   type RadiusAccountingEventAdmin, type RadiusSessionAdmin, type RadiusUsageFactAdmin
 } from '@/api/aaa';
 
 const loading = ref(false);
-const activeTab = ref<'sessions' | 'events' | 'usage'>('sessions');
+const activeTab = ref<'sessions' | 'events' | 'usage'>(checkPermi(['aaa:session:list']) ? 'sessions' : checkPermi(['aaa:accounting:event:list']) ? 'events' : 'usage');
 const filters = reactive({ nasIdentity: '', userName: '', acctSessionId: '' });
 function defaultTimeRange() {
   const end = new Date();
@@ -205,12 +206,15 @@ function formatTime(value?: string) { return value ? new Date(value).toLocaleStr
 function formatBytes(value?: string | number) {
   if (value === undefined || value === null || value === '') return '-';
   try {
-    const bytes = BigInt(value);
+    let amount = BigInt(value);
     const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
-    let amount = Number(bytes);
     let index = 0;
-    while (amount >= 1024 && index < units.length - 1) { amount /= 1024; index++; }
-    return `${amount.toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
+    while (amount >= 1024n && index < units.length - 1) { amount /= 1024n; index++; }
+    if (index === 0) return amount.toString() + ' B';
+    const scale = 100n;
+    const whole = amount / scale;
+    const fraction = (amount % scale).toString().padStart(2, '0');
+    return whole.toString() + '.' + fraction + ' ' + units[index];
   } catch { return String(value); }
 }
 function anomalyLabel(mask: number) {
