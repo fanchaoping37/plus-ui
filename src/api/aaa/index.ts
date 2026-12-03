@@ -153,6 +153,79 @@ export interface TenantSummary {
   tenantName: string;
 }
 
+
+export interface RadiusSessionAdmin {
+  id: number;
+  sessionUuid: string;
+  nasIdentity: string;
+  acctSessionId: string;
+  userName?: string;
+  callingStationId?: string;
+  calledStationId?: string;
+  nasPortId?: string;
+  nasPort?: number;
+  sessionGeneration: number;
+  sessionState: 'OPEN' | 'CLOSED';
+  lifecycleStatus: string;
+  startedAt: string;
+  lastAccountingAt: string;
+  stoppedAt?: string;
+  inputOctets?: string;
+  outputOctets?: string;
+  sessionTimeSeconds?: number;
+  terminateCause?: number;
+}
+export interface RadiusAccountingEventAdmin {
+  id: number;
+  eventUuid: string;
+  nasIdentity: string;
+  eventType: 'START' | 'INTERIM' | 'STOP' | 'NAS_ON' | 'NAS_OFF' | 'OTHER';
+  projectionStatus: string;
+  acctStatusType: number;
+  acctSessionId?: string;
+  userName?: string;
+  callingStationId?: string;
+  calledStationId?: string;
+  nasPortId?: string;
+  sessionId?: number;
+  sessionGeneration?: number;
+  inputOctets?: string;
+  outputOctets?: string;
+  sessionTimeSeconds?: number;
+  nasPort?: number;
+  terminateCause?: number;
+  occurredAt: string;
+  receivedAt: string;
+}
+export interface RadiusUsageFactAdmin {
+  id: number;
+  eventUuid: string;
+  sessionId: number;
+  sessionGeneration: number;
+  eventType: 'INTERIM' | 'STOP';
+  inputOctetsDelta: string;
+  outputOctetsDelta: string;
+  sessionTimeSecondsDelta: number;
+  counterAnomalyMask: number;
+  qualityStatus: 'READY' | 'BASELINE_ONLY' | 'REVIEW_REQUIRED';
+  occurredAt: string;
+  receivedAt: string;
+  nasIdentity: string;
+  acctSessionId: string;
+  userName?: string;
+}
+export interface RadiusSessionAccountingQuery {
+  nasIdentity?: string;
+  userName?: string;
+  acctSessionId?: string;
+  page?: number;
+  size?: number;
+  startedFrom?: string;
+  startedTo?: string;
+  occurredFrom?: string;
+  occurredTo?: string;
+}
+
 const aaa = '/aaa';
 
 export const listRadiusUsers = (params: { userNo?: string; status?: RadiusUserStatus; page?: number; size?: number }): AxiosPromise<PageResult<RadiusUser>> =>
@@ -578,3 +651,11 @@ export const recordQuotaRenewalReview = (
   data: { reviewUuid: string; assessment: QuotaRenewalReviewAssessment; note?: string; evidenceReference?: string }
 ): AxiosPromise<QuotaRenewalReview> =>
   request({ url: `${aaa}/quota-renewal/reviews/${operationId}`, method: 'post', data });
+
+
+export const listRadiusSessions = (params: RadiusSessionAccountingQuery & { sessionState?: 'OPEN' | 'CLOSED' }): AxiosPromise<PageResult<RadiusSessionAdmin>> =>
+  request({ url: `${aaa}/sessions`, method: 'get', params });
+export const listRadiusAccountingEvents = (params: RadiusSessionAccountingQuery & { eventType?: string; projectionStatus?: string }): AxiosPromise<PageResult<RadiusAccountingEventAdmin>> =>
+  request({ url: `${aaa}/accounting/events`, method: 'get', params });
+export const listRadiusUsageFacts = (params: RadiusSessionAccountingQuery & { qualityStatus?: string }): AxiosPromise<PageResult<RadiusUsageFactAdmin>> =>
+  request({ url: `${aaa}/accounting/usage-facts`, method: 'get', params });
