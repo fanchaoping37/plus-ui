@@ -1,0 +1,36 @@
+# 任务清单：Portal Web 与 Portal 管理前端
+
+> 对应 `specs/001-portal-web-frontend/spec.md` 和 `plan.md`。所有前端任务必须以后端真实 API 完成为前置条件。
+
+## P1-A：API 契约确认
+
+- [ ] A01 获取后端 Portal Visit/Ticket API 的真实 Controller、DTO、权限/匿名访问边界和错误码。
+- [ ] A02 获取后端 Portal Web 登录/结果/退出 API 的真实状态机和幂等契约。
+- [ ] A03 获取后端 Vendor/Portal Message/Attribute Profile API、DTO、权限和版本发布规则。
+- [ ] A04 获取后端 Portal Session/Link 查询 API、租户隔离和分页契约。
+- [ ] A05 确认 API 不返回任何 Secret 明文，不把 Portal Outcome 映射为 RADIUS Session/Accounting 事实。
+
+## P1-B：终端 Portal Web
+
+- [ ] B01 建立独立 Portal 路由组和轻量布局。
+- [ ] B02 实现一次性 Ticket 校验和安全上下文装载。
+- [ ] B03 实现登录表单、提交、处理中、拒绝、成功、UNKNOWN 状态。
+- [ ] B04 实现结果页，分开展示 Portal Outcome 与 RADIUS Link/Session 状态。
+- [ ] B05 实现退出流程，按后端确认状态展示结果；禁止 UNKNOWN 自动重发。
+- [ ] B06 检查 Ticket/密码不进入浏览器持久化、URL、日志和错误上报。
+
+## P1-C：管理端 Portal 页面
+
+- [ ] C01 实现 Portal Profile 列表、详情、创建/编辑草稿和版本发布（仅按真实 API）。
+- [ ] C02 展示 Vendor/Model/Firmware/Protocol Version、verified 状态和规范证据。
+- [ ] C03 实现 Portal Session 查询。
+- [ ] C04 实现 Portal/RADIUS Link 查询和状态分层。
+- [ ] C05 将 PENDING/UNKNOWN/REVIEW 状态作为事实展示，不提供伪造 ACK/NAK 的操作。
+
+## P1-D：基线同步
+
+- [ ] D01 更新前端架构基线的页面、API、权限与状态机。
+- [ ] D02 更新前端开发决策和路由/API 清单。
+- [ ] D03 对照后端 API/DTO/权限逐项静态核验。
+- [ ] D04 用户未授权前不运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
+
