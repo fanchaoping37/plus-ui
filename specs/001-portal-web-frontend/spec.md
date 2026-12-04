@@ -1,0 +1,70 @@
+# 规格：终端 Portal Web 与 Portal 管理前端
+
+> Feature ID：001-portal-web-frontend  
+> 对应后端业务规格：`fanchaoping37/Radius-Vue-Plus/specs/001-portal-radius-closure/spec.md`  
+> 当前状态：Draft；必须以后端真实 API 契约完成为实现前置条件。
+
+## 1. 业务目标
+
+为校园/企业网络终端用户提供可用的 HTTPS Portal 登录入口，并为租户管理员提供 Portal Profile、Portal Session 与关联关系的管理视图。前端不承担 NAS 协议处理、RADIUS 认证或设备管理职责。
+
+## 2. 用户故事与验收场景
+
+### US-01 终端打开门户
+
+作为终端用户，我希望通过 NAS 重定向打开正确的门户页面。
+
+- 页面根据后端签发/验证的短时 Ticket 获取受限门户上下文。
+- Ticket 无效、过期、重复使用或上下文不匹配时，页面显示安全错误，不泄露租户、NAS 或其他终端信息。
+- 页面不得从 query 参数直接信任 tenantId、NAS ID 或用户身份。
+
+### US-02 用户提交凭据
+
+作为终端用户，我希望提交凭据并知道当前认证状态。
+
+- 表单只向后端 HTTPS API 提交，不向 NAS UDP 端口或 RADIUS 端口发包。
+- 页面区分处理中、认证拒绝、认证成功、结果未知/待核验、Ticket 失效。
+- 只有后端返回已确认的业务结果才显示成功；UNKNOWN 不得显示成功。
+- 密码字段提交后清空，不写入浏览器持久化存储、日志或 URL。
+
+### US-03 用户退出
+
+作为终端用户，我希望主动退出当前 Portal 会话。
+
+- 退出操作绑定当前 Portal Ticket/Portal Session。
+- 前端按后端状态显示已确认、拒绝或结果未知。
+- UNKNOWN 不提供自动反复提交，不把本地按钮点击显示为 NAS 已下线。
+
+### US-04 管理员维护 Portal Profile
+
+作为租户管理员，我希望维护厂商/型号/固件版本对应的 Portal Profile。
+
+- 页面展示 Vendor、Model、Firmware/Protocol Version、Profile 版本、验证状态和规范证据来源。
+- 未验证 Profile 不显示为可用于生产设备。
+- 消息 Type、方向、字段和 Authenticator 配置来自后端真实 DTO，不在前端硬编码成“通用标准”。
+
+### US-05 管理员查看 Portal 与 RADIUS 会话关系
+
+作为管理员，我希望区分 Portal Session 与 RADIUS Session，并查看二者 Link。
+
+- 页面分开呈现 Portal Session、RADIUS Session、Grant、Accounting 状态。
+- PENDING Link、ACTIVE Link、冲突和待核验状态明确区分。
+- Portal Session 关闭不代表 RADIUS Accounting Stop 已发生。
+- Usage Fact 只显示计量事实，不冒充账单。
+
+## 3. 范围与非目标
+
+纳入：终端 Portal Web、登录/退出状态展示、Portal Profile 管理、Portal Session/Link 只读运营页面。
+
+不纳入：RADIUS/Portal UDP 客户端、Authenticator 计算、NAS CLI/SSH/NETCONF/SNMP 管理、EAP/PEAP、没有后端 API 的账单/钱包/支付页面。
+
+## 4. 前置依赖
+
+- 后端完成 Ticket、Visit、Portal Web 登录/结果/退出 API。
+- 后端完成 Vendor/Message/Attribute Profile 版本化 API、权限和审计。
+- 后端完成 Portal Session/Link 查询 API，并定义租户隔离、分页和 DTO。
+- 后端确认各状态的业务含义与错误码。
+
+## 5. 完成定义
+
+页面使用真实 API/DTO/权限/状态机；Ticket 与凭据安全处理；UNKNOWN 语义准确；Portal/RADIUS 事实分层展示；静态代码审查完成。用户未授权时不运行前端测试、类型检查、构建或联调。
