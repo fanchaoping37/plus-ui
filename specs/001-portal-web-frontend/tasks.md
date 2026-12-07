@@ -53,3 +53,10 @@
 - [x] 保留 NAS 原始 query string；不将 wlanuserip/wlanacip/wlanusermac 写入 JSON；UNKNOWN 不自动重发。
 - [ ] Web Logout、登录结果查询/恢复、Portal Profile/Session/Link 管理页面继续等待后端完整 API。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
+
+
+## P1-E：框架复用审查
+
+- [x] E01 检查 plus-ui 6.X-Vue 本地 generator、request、hooks、组件、权限和 Portal Web 特殊匿名调用边界。
+- [x] E02 将管理端能力复用清单和 Portal Web 匿名安全例外写入前端架构基线、开发决策与 Feature plan。
+- 本轮仅静态检查与文档同步；未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
