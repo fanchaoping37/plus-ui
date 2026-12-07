@@ -50,7 +50,7 @@
 
 ## 6. 后端 Portal Web 直接 URL API 初始契约（2026-12-07）
 
-后端 Radius-Vue-Plus/develop 已提交以下真实 Controller 路由，但尚未形成可用端到端登录服务；Login 在 PortalClientWorkflowService 未接入管理平台前会返回 HTTP 503。因此本节仅作为接口契约记录，不授权开始页面调用或把任务标记完成。
+后端 Radius-Vue-Plus/develop 已提交以下真实 Controller 路由，并增加了默认关闭的 Portal Client 专用 UDP transport 条件装配；但尚未完成部署启用、KMS/Secret/Vendor Profile 配置和运行验收。缺少这些部署依赖时 Login 返回 HTTP 503 或 fail closed。因此本节仅作为接口契约记录，不授权开始页面调用或把任务标记完成。
 
 ### Bootstrap
 
