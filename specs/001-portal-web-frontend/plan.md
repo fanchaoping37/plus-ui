@@ -13,10 +13,10 @@
 ### 终端 Portal
 
 - Portal Landing：展示门户品牌、服务说明及受限上下文。
-- Ticket Verify：进入页面先验证一次性 Ticket，不信任浏览器参数。
+- Bootstrap：进入页面后获取短时 Ticket 和公钥；Ticket 由后端在 Login 请求中原子验证/消费，不存在独立前端 Ticket 验证 API。
 - Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、REJECTED、UNKNOWN、TICKET_EXPIRED。
-- Result：只展示后端确认的 Portal 与 AAA 状态；分别显示 Portal Outcome 与 RADIUS Link/Session 关联状态。
-- Logout：请求后端退出 API，显示 ACK-confirmed/NAK/UNKNOWN 等后端业务状态，不自行推断 NAS 结果。
+- Result：当前登录页只展示同步 Portal Login Outcome；独立结果查询及 Portal/RADIUS Link/Session 状态页等待后端查询 API。
+- Logout：待后端 Web Logout API 与既有 Logout Journal 状态机交付后实现；当前不提供伪造退出按钮。
 
 ### 管理端
 
@@ -29,7 +29,7 @@
 
 - 所有接口以后端已提交的 Controller/DTO/OpenAPI/权限为准。
 - Portal Web 的匿名/一次性 Ticket API 与管理 API 分开定义请求封装。
-- 登录、退出等副作用请求必须传递后端定义的幂等标识；前端不得自行创建并复用不符合契约的操作标识。
+- Login 使用后端一次性 Ticket 作为单次提交保护；UNKNOWN/网络结果不确定时前端锁定页面，不自动重发。Logout 待后端幂等契约交付后接入。
 - 所有错误按后端稳定错误码映射；未知错误显示安全的通用提示。
 - 禁止把 Ticket、密码、Secret 放入 localStorage/sessionStorage 或 URL 日志。
 
@@ -41,7 +41,7 @@
 
 ## 5. 交付顺序
 
-1. 等待后端 Ticket/Visit/Portal Web API 和状态机。
+1. 已完成 Bootstrap/Login API 与终端登录页首阶段；后续等待结果查询/恢复、Web Logout API。
 2. 等待后端 Profile 管理 API、权限和版本 DTO。
 3. 等待后端 Portal Session/Link 查询 API。
 4. 逐项接入终端页面和管理页面。
