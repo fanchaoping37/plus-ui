@@ -311,4 +311,13 @@ button:disabled {
   line-height: 1.6;
   text-align: center;
 }
+.portal-status { display: flex; align-items: center; gap: 8px; color: #16804a; font-weight: 700; font-size: 14px; }
+.online-dot { width: 9px; height: 9px; border-radius: 50%; background: #16a34a; }
+.portal-account { margin: 24px 0; border: 1px solid #e5eaf0; border-radius: 10px; }
+.portal-account div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; border-bottom: 1px solid #edf0f4; }
+.portal-account div:last-child { border-bottom: 0; }
+.portal-account dt { color: #687586; font-size: 13px; }
+.portal-account dd { margin: 0; color: #263445; font-size: 14px; font-weight: 600; text-align: right; }
+.portal-terminal { color: #687586; font-size: 13px; }
+.logout-button { background: #b42318; }
 </style>
