@@ -73,3 +73,13 @@
 ### 后端契约进度补充（2026-12-07）
 
 后端已初步提供直接 URL Bootstrap/Login 路由及加密 envelope 结构，并新增默认关闭的 Portal Client 专用 UDP transport 条件装配；四个公开入口已增加 Redis 分布式 per-client 限流（Bootstrap 30 次/60 秒、Login 10 次/60 秒，按 socket remoteAddr）。仍需部署启用、KMS/Secret/Vendor Profile 配置和运行验收，缺依赖时返回 HTTP 503 或 fail closed。结果查询、退出和完整状态机尚未完成。因此仅完成契约登记，不满足本 Feature 的页面开发前置条件。
+
+
+## 6. 终端页面访问与请求契约补充
+
+- 用户访问 GET /portal/web/{index}，Nginx 返回前端 SPA 页面；前端根据 path index 加载终端登录视图。
+- 直接访问模式无 NAS query 参数；NAS 重定向模式保留 wlanuserip/wlanacip/wlanusermac 等原始 query string。前端不得把这些字段复制成 JSON 身份字段。
+- 页面加载后 POST /portal/web/{index}/bootstrap 获取 Ticket 和公钥；提交时 POST /portal/web/{index}，与页面 GET 使用相同资源路径。
+- Bootstrap body 为可选 index；Login body 为可选 index、visitTicket 和加密 credentials envelope。path/body index 必须一致；不提交明文密码、MAC、AC IP、NAS IP、tenantUuid 或 nasDeviceId。
+- 页面使用 Web Crypto API 在内存中完成 RSA-OAEP/AES-GCM 加密，Ticket 仅保存在组件内存；不使用 localStorage/sessionStorage，不自动重发 UNKNOWN。
+- 页面显示 AUTHENTICATED、AUTHENTICATED_WITH_WARNING、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE；只有 authenticated=true 才显示认证成功。登录状态不冒充 RADIUS Grant/Accounting Session。
