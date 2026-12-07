@@ -23,7 +23,7 @@
         <p v-if="logoutError" class="portal-error" role="alert">{{ logoutError }}</p>
         <p v-if="logoutUnknown" class="portal-warning" role="alert">下线结果尚未确认，请勿重复操作。请刷新页面查询当前状态。</p>
         <button type="button" class="logout-button" :disabled="loggingOut || !bootstrap.logoutTicket" @click="submitLogout">
-          {{ loggingOut ? '正在下线…' : '下线' }}
+          {{ loggingOut ? '正在下线…' : logoutUnknown ? '查询下线结果' : '下线' }}
         </button>
       </section>
       <section v-else-if="bootstrap?.state === 'OFFLINE'">
@@ -33,13 +33,13 @@
         <form @submit.prevent="submitLogin">
           <label for="portal-username">上网账号</label>
           <input id="portal-username" v-model="username" autocomplete="username" maxlength="253" required
-            :disabled="submitting || !bootstrap.visitTicket" />
+            :disabled="submitting || loginUnknown || !bootstrap.visitTicket" />
           <label for="portal-password">登录密码</label>
           <input id="portal-password" v-model="password" type="password" autocomplete="current-password" maxlength="256"
-            required :disabled="submitting || !bootstrap.visitTicket" />
+            required :disabled="submitting || loginUnknown || !bootstrap.visitTicket" />
           <p v-if="formError" class="portal-error" role="alert">{{ formError }}</p>
           <p v-if="loginUnknown" class="portal-warning" role="alert">认证结果尚未确认，请勿重复提交。请刷新页面查询当前状态。</p>
-          <button type="submit" :disabled="submitting || !bootstrap.visitTicket || !username || !password">
+          <button type="submit" :disabled="submitting || loginUnknown || !bootstrap.visitTicket || !username || !password">
             {{ submitting ? '正在认证…' : '登录上网' }}
           </button>
         </form>
@@ -157,7 +157,7 @@ async function loadBootstrap() {
 }
 async function submitLogin() {
   const material = bootstrap.value;
-  if (!material || material.state !== 'OFFLINE' || !material.visitTicket || submitting.value) return;
+  if (!material || material.state !== 'OFFLINE' || !material.visitTicket || submitting.value || loginUnknown.value) return;
   if (!material.ticketExpiresAt || Date.parse(material.ticketExpiresAt) <= Date.now()) {
     formError.value = '登录凭据已过期，请刷新页面重新获取';
     return;
