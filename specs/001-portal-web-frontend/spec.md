@@ -68,3 +68,8 @@
 ## 5. 完成定义
 
 页面使用真实 API/DTO/权限/状态机；Ticket 与凭据安全处理；UNKNOWN 语义准确；Portal/RADIUS 事实分层展示；静态代码审查完成。用户未授权时不运行前端测试、类型检查、构建或联调。
+
+
+### 后端契约进度补充（2026-12-07）
+
+后端已初步提供直接 URL Bootstrap/Login 路由及加密 envelope 结构，但 Login 尚未接通独立 Portal Client Data Plane，当前可能返回 HTTP 503；结果查询、退出和完整状态机尚未完成。因此仅完成契约登记，不满足本 Feature 的页面开发前置条件。
