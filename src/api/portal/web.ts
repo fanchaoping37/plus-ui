@@ -23,7 +23,7 @@ export interface PortalWebLoginResponse {
   message: string;
 }
 
-interface PortalWebApiResponse<T> {
+export class PortalWebOutcomeUnknownError extends Error {\n  constructor(message: string) {\n    super(message);\n    this.name = 'PortalWebOutcomeUnknownError';\n  }\n}\n\ninterface PortalWebApiResponse<T> {
   code: number;
   msg: string;
   data: T | null;
@@ -66,5 +66,5 @@ export function loginPortalWeb(
   credentials: PortalWebCredentialEnvelope
 ): Promise<PortalWebLoginResponse> {
   const path = `/portal/web/${encodeURIComponent(index)}${originalSearch}`;
-  return postPortalWeb<PortalWebLoginResponse>(path, { index, visitTicket, credentials });
+  return postPortalWeb<PortalWebLoginResponse>(path, { index, visitTicket, credentials }, true);
 }
