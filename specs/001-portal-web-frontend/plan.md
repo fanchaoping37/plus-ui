@@ -63,7 +63,8 @@
 ### Login
 
 - Method/Path：POST /portal/web/{index}/login（路径 index）或 POST /portal/web/login（JSON body 提供 index）。
-- JSON body：visitTicket、credentials；credentials 字段为 keyId、encryptedKey、nonce、ciphertext，Base64 编码。
+- JSON body：visitTicket、credentials；credentials 字段为 keyId、encryptedKey、nonce、ciphertext，Base64 编码。后端约束 index ≤64 字符、Ticket ≤256 字符、keyId ≤64、encryptedKey ≤1400、nonce ≤32、ciphertext ≤5500；前端应按此限制输入并避免生成超长 envelope。
+- Bootstrap 限流为每 socket remoteAddr/路由 30 次/60 秒；Login 为 10 次/60 秒。path-index 与 body-index 两种路由各自计数，不能通过自动重试绕过限流。
 - 统一响应包装为 R：成功 HTTP 200 且 body 含 code=200、msg、data；错误 HTTP status 与 body.code 一致，data=null。
 - 不提交 MAC、tenantUuid、nasDeviceId、NAS Secret、NAS endpoint 或浏览器自报终端 IP。
 - 路径和 body 同时出现 index 时必须一致。
