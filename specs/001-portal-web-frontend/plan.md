@@ -106,3 +106,10 @@ location ^~ /portal/web/ {
 - 已新增独立 /portal/web/:index 路由、匿名 API helper 和终端登录页面；实现 Bootstrap、WebCrypto envelope、同资源 URL Login 和状态展示。
 - 尚未实现 Web Logout、结果查询/恢复页面和管理端 Portal Profile/Session/Link 页面；未完成后端契约的部分不得虚构。
 - 用户明确不测试；不运行 pnpm、lint、类型检查、构建、浏览器或 API 联调。
+
+
+## 7. 框架复用约束
+
+- 管理端 Portal Profile/Session/Link 页面必须使用 plus-ui 已有 `@/utils/request`、类型文件约定、Vue Router/Pinia/权限守卫、Element Plus、分页、字典、hooks 和本地 `gen/*.ftl` 生成骨架；不得创建第二套 HTTP、Token、权限、CRUD、表格、弹窗或分页基础设施。
+- 终端 Portal Web 是匿名公开入口，继续使用独立 fetch（credentials=omit、cache=no-store）与独立匿名路由，不得改为携带管理端 Token 的 request 客户端。
+- WebCrypto、Ticket 和 UNKNOWN 防重提交属于 Portal 领域逻辑；通用框架不替代后端 Ticket 原子消费、Journal 或 NAS ACK 事实。
