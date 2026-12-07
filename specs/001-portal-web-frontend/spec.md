@@ -2,7 +2,7 @@
 
 > Feature ID：001-portal-web-frontend  
 > 对应后端业务规格：`fanchaoping37/Radius-Vue-Plus/specs/001-portal-radius-closure/spec.md`  
-> 当前状态：Draft；必须以后端真实 API 契约完成为实现前置条件。
+> 当前状态：In Progress；终端登录首阶段按后端真实 Bootstrap/Login API 实现，结果查询、Logout 和管理端 Portal 页面仍以后端 API 为前置条件。
 
 ## 1. 业务目标
 
