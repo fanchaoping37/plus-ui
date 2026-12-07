@@ -53,6 +53,13 @@ export const constantRoutes: RouteRecordRaw[] = [
     hidden: true
   },
   {
+    path: '/portal/web/:index/logout',
+    component: () => import('@/views/portal/web/index.vue'),
+    hidden: true,
+    name: 'PortalWebTerminalLogout',
+    meta: { title: '网络下线', noCache: true }
+  },
+  {
     path: '/portal/web/:index',
     component: () => import('@/views/portal/web/index.vue'),
     hidden: true,

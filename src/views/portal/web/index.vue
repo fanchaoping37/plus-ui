@@ -2,50 +2,48 @@
   <main class="portal-page">
     <section class="portal-card">
       <div class="portal-brand">网络认证</div>
-      <h1>欢迎使用网络服务</h1>
-      <p class="portal-description">请输入您的上网账号和密码</p>
-
-      <div v-if="loadingBootstrap" class="portal-state" role="status">正在准备安全登录…</div>
+      <div v-if="loadingBootstrap" class="portal-state" role="status">正在查询上网状态…</div>
       <div v-else-if="bootstrapError" class="portal-error" role="alert">
-        {{ bootstrapError }}
+        {{ bootstrapError }} <button type="button" @click="loadBootstrap">重新查询</button>
       </div>
-
-      <form v-if="!loadingBootstrap && !bootstrapError && !result" @submit.prevent="submitLogin">
-        <label for="portal-username">上网账号</label>
-        <input
-          id="portal-username"
-          v-model="username"
-          autocomplete="username"
-          maxlength="253"
-          required
-          :disabled="submitting || !bootstrap"
-        />
-
-        <label for="portal-password">登录密码</label>
-        <input
-          id="portal-password"
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          maxlength="256"
-          required
-          :disabled="submitting || !bootstrap"
-        />
-
-        <p v-if="formError" class="portal-error" role="alert">{{ formError }}</p>
-        <button type="submit" :disabled="submitting || !bootstrap || !username || !password">
-          {{ submitting ? '正在认证…' : '登录上网' }}
-        </button>
-      </form>
-
-      <section v-if="result" class="portal-result" aria-live="polite">
-        <h2>{{ resultTitle }}</h2>
-        <p>{{ result.message }}</p>
-        <p v-if="result.outcomeIndeterminate || result.status === 'INDETERMINATE'" class="portal-warning">
-          认证结果尚未确认。请勿重复提交，请联系网络管理员核实。
-        </p>
+      <section v-else-if="bootstrap?.state === 'REVIEW_REQUIRED'">
+        <h1>上网状态需要核实</h1>
+        <p class="portal-warning">当前终端存在多个匹配的在线会话，系统不会自动选择或下线其中任何一个，请联系网络管理员。</p>
+        <p>终端 IP：{{ bootstrap.terminalIp }}</p>
       </section>
-
+      <section v-else-if="bootstrap?.state === 'ONLINE'">
+        <div class="portal-status"><span class="online-dot"></span> 当前在线</div>
+        <h1>欢迎回来</h1>
+        <p class="portal-description">您的网络连接正在使用中</p>
+        <dl class="portal-account">
+          <div><dt>当前账号</dt><dd>{{ bootstrap.account?.username || '—' }}</dd></div>
+          <div><dt>终端 IP 地址</dt><dd>{{ bootstrap.terminalIp || '—' }}</dd></div>
+          <div><dt>认证时间</dt><dd>{{ formatDate(bootstrap.account?.authenticatedAt) }}</dd></div>
+        </dl>
+        <p v-if="logoutError" class="portal-error" role="alert">{{ logoutError }}</p>
+        <p v-if="logoutUnknown" class="portal-warning" role="alert">下线结果尚未确认，请勿重复操作。请刷新页面查询当前状态。</p>
+        <button type="button" class="logout-button" :disabled="loggingOut || !bootstrap.logoutTicket" @click="submitLogout">
+          {{ loggingOut ? '正在下线…' : '下线' }}
+        </button>
+      </section>
+      <section v-else-if="bootstrap?.state === 'OFFLINE'">
+        <h1>欢迎使用网络服务</h1>
+        <p class="portal-description">请输入您的上网账号和密码</p>
+        <p class="portal-terminal">终端 IP：{{ bootstrap.terminalIp }}</p>
+        <form @submit.prevent="submitLogin">
+          <label for="portal-username">上网账号</label>
+          <input id="portal-username" v-model="username" autocomplete="username" maxlength="253" required
+            :disabled="submitting || !bootstrap.visitTicket" />
+          <label for="portal-password">登录密码</label>
+          <input id="portal-password" v-model="password" type="password" autocomplete="current-password" maxlength="256"
+            required :disabled="submitting || !bootstrap.visitTicket" />
+          <p v-if="formError" class="portal-error" role="alert">{{ formError }}</p>
+          <p v-if="loginUnknown" class="portal-warning" role="alert">认证结果尚未确认，请勿重复提交。请刷新页面查询当前状态。</p>
+          <button type="submit" :disabled="submitting || !bootstrap.visitTicket || !username || !password">
+            {{ submitting ? '正在认证…' : '登录上网' }}
+          </button>
+        </form>
+      </section>
       <p class="portal-footnote">本页面通过 HTTPS 与认证服务通信，不会保存您的密码。</p>
     </section>
   </main>
@@ -57,47 +55,46 @@ import { useRoute } from 'vue-router';
 import {
   bootstrapPortalWeb,
   loginPortalWeb,
+  logoutPortalWeb,
   PortalWebOutcomeUnknownError,
   type PortalWebBootstrapData,
-  type PortalWebCredentialEnvelope,
-  type PortalWebLoginResponse
+  type PortalWebCredentialEnvelope
 } from '@/api/portal/web';
 
 const route = useRoute();
 const index = computed(() => String(route.params.index ?? ''));
 const loadingBootstrap = ref(true);
 const submitting = ref(false);
+const loggingOut = ref(false);
 const username = ref('');
 const password = ref('');
 const bootstrap = ref<PortalWebBootstrapData>();
 const bootstrapError = ref('');
 const formError = ref('');
-const result = ref<PortalWebLoginResponse>();
+const logoutError = ref('');
+const loginUnknown = ref(false);
+const logoutUnknown = ref(false);
 
-const resultTitle = computed(() => {
-  if (result.value?.authenticated) return '认证成功';
-  if (result.value?.outcomeIndeterminate || result.value?.status === 'INDETERMINATE') return '认证结果待确认';
-  return '认证未通过';
-});
-
+function formatDate(value?: string | null) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+}
 function decodeBase64(value: string): ArrayBuffer {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes.buffer as ArrayBuffer;
 }
-
 function encodeBase64(value: ArrayBuffer): string {
   const bytes = new Uint8Array(value);
   let binary = '';
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   return btoa(binary);
 }
-
 function asArrayBuffer(value: Uint8Array): ArrayBuffer {
   return value.slice().buffer as ArrayBuffer;
 }
-
 async function encryptCredentials(
   material: PortalWebBootstrapData,
   ticket: string,
@@ -105,106 +102,110 @@ async function encryptCredentials(
   clearPassword: string
 ): Promise<PortalWebCredentialEnvelope> {
   if (!globalThis.crypto?.subtle) throw new Error('当前浏览器不支持安全加密，请使用 HTTPS 和现代浏览器');
-
   const encoder = new TextEncoder();
   const usernameBytes = encoder.encode(clearUsername);
   const passwordBytes = encoder.encode(clearPassword);
   if (usernameBytes.length < 1 || usernameBytes.length > 253) throw new Error('账号长度超出限制');
   if (passwordBytes.length < 1 || passwordBytes.length > 256) throw new Error('密码长度超出限制');
-
   const payload = new Uint8Array(2 + usernameBytes.length + 2 + passwordBytes.length);
   const view = new DataView(payload.buffer);
   view.setUint16(0, usernameBytes.length, false);
   payload.set(usernameBytes, 2);
-  const passwordLengthOffset = 2 + usernameBytes.length;
-  view.setUint16(passwordLengthOffset, passwordBytes.length, false);
-  payload.set(passwordBytes, passwordLengthOffset + 2);
-
+  const passwordOffset = 2 + usernameBytes.length;
+  view.setUint16(passwordOffset, passwordBytes.length, false);
+  payload.set(passwordBytes, passwordOffset + 2);
   const rawAesKey = crypto.getRandomValues(new Uint8Array(32));
   const nonce = crypto.getRandomValues(new Uint8Array(12));
   let additionalData: Uint8Array | undefined;
   try {
-    const publicKey = await crypto.subtle.importKey(
-      'spki',
-      decodeBase64(material.publicKeyX509Base64),
-      { name: 'RSA-OAEP', hash: 'SHA-256' },
-      false,
-      ['encrypt']
-    );
+    const publicKey = await crypto.subtle.importKey('spki', decodeBase64(material.publicKeyX509Base64!),
+      { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
     const aesKey = await crypto.subtle.importKey('raw', asArrayBuffer(rawAesKey), { name: 'AES-GCM' }, false, ['encrypt']);
     const encryptedKey = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, asArrayBuffer(rawAesKey));
     additionalData = encoder.encode(`PORTAL_WEB_CREDENTIALS|v1|${material.keyId}|${ticket}`);
     const ciphertext = await crypto.subtle.encrypt(
       { name: 'AES-GCM', iv: asArrayBuffer(nonce), additionalData: asArrayBuffer(additionalData), tagLength: 128 },
-      aesKey,
-      asArrayBuffer(payload)
+      aesKey, asArrayBuffer(payload)
     );
-
     return {
-      keyId: material.keyId,
+      keyId: material.keyId!,
       encryptedKey: encodeBase64(encryptedKey),
       nonce: encodeBase64(asArrayBuffer(nonce)),
       ciphertext: encodeBase64(ciphertext)
     };
   } finally {
-    rawAesKey.fill(0);
-    usernameBytes.fill(0);
-    passwordBytes.fill(0);
-    payload.fill(0);
-    nonce.fill(0);
-    additionalData?.fill(0);
+    rawAesKey.fill(0); usernameBytes.fill(0); passwordBytes.fill(0); payload.fill(0);
+    nonce.fill(0); additionalData?.fill(0);
   }
 }
-
 async function loadBootstrap() {
   loadingBootstrap.value = true;
   bootstrapError.value = '';
+  formError.value = '';
+  logoutError.value = '';
   try {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(index.value)) throw new Error('门户入口编号无效');
     bootstrap.value = await bootstrapPortalWeb(index.value, window.location.search);
+    loginUnknown.value = false;
+    logoutUnknown.value = false;
   } catch (error) {
+    bootstrap.value = undefined;
     bootstrapError.value = error instanceof Error ? error.message : '暂时无法连接门户服务';
   } finally {
     loadingBootstrap.value = false;
   }
 }
-
 async function submitLogin() {
-  if (!bootstrap.value || submitting.value || result.value) return;
-  if (Date.parse(bootstrap.value.ticketExpiresAt) <= Date.now()) {
+  const material = bootstrap.value;
+  if (!material || material.state !== 'OFFLINE' || !material.visitTicket || submitting.value) return;
+  if (!material.ticketExpiresAt || Date.parse(material.ticketExpiresAt) <= Date.now()) {
     formError.value = '登录凭据已过期，请刷新页面重新获取';
     return;
   }
-
   submitting.value = true;
   formError.value = '';
   try {
-    const envelope = await encryptCredentials(bootstrap.value, bootstrap.value.visitTicket, username.value, password.value);
+    const envelope = await encryptCredentials(material, material.visitTicket, username.value, password.value);
     password.value = '';
-    result.value = await loginPortalWeb(
-      index.value,
-      window.location.search,
-      bootstrap.value.visitTicket,
-      envelope
-    );
-  } catch (error) {
-    password.value = '';
-    if (error instanceof PortalWebOutcomeUnknownError) {
-      result.value = {
-        status: 'AUTHENTICATION_INDETERMINATE',
-        authenticated: false,
-        outcomeIndeterminate: true,
-        message: error.message
-      };
+    const response = await loginPortalWeb(index.value, window.location.search, material.visitTicket, envelope);
+    if (response.authenticated) {
+      username.value = '';
+      await loadBootstrap();
+    } else if (response.outcomeIndeterminate) {
+      loginUnknown.value = true;
     } else {
       bootstrap.value = undefined;
-      formError.value = error instanceof Error ? error.message + '，请刷新页面重新获取登录票据' : '登录请求失败，请刷新页面重新获取登录票据';
+      formError.value = response.message + '，请刷新页面重新获取登录票据';
+    }
+  } catch (error) {
+    password.value = '';
+    if (error instanceof PortalWebOutcomeUnknownError) loginUnknown.value = true;
+    else {
+      bootstrap.value = undefined;
+      formError.value = error instanceof Error ? error.message + '，请刷新页面重新获取登录票据' : '登录请求失败';
     }
   } finally {
     submitting.value = false;
   }
 }
-
+async function submitLogout() {
+  const ticket = bootstrap.value?.logoutTicket;
+  if (!ticket || loggingOut.value) return;
+  loggingOut.value = true;
+  logoutError.value = '';
+  logoutUnknown.value = false;
+  try {
+    const response = await logoutPortalWeb(index.value, window.location.search, ticket);
+    if (response.loggedOut) await loadBootstrap();
+    else if (response.outcomeIndeterminate) logoutUnknown.value = true;
+    else logoutError.value = response.message;
+  } catch (error) {
+    if (error instanceof PortalWebOutcomeUnknownError) logoutUnknown.value = true;
+    else logoutError.value = error instanceof Error ? error.message : '下线请求失败';
+  } finally {
+    loggingOut.value = false;
+  }
+}
 onMounted(loadBootstrap);
 </script>
 
