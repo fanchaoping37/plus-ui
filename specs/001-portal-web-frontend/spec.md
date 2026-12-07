@@ -72,4 +72,4 @@
 
 ### 后端契约进度补充（2026-12-07）
 
-后端已初步提供直接 URL Bootstrap/Login 路由及加密 envelope 结构，并新增默认关闭的 Portal Client 专用 UDP transport 条件装配；仍需部署启用、KMS/Secret/Vendor Profile 配置和运行验收，缺依赖时返回 HTTP 503 或 fail closed。结果查询、退出和完整状态机尚未完成。因此仅完成契约登记，不满足本 Feature 的页面开发前置条件。
+后端已初步提供直接 URL Bootstrap/Login 路由及加密 envelope 结构，并新增默认关闭的 Portal Client 专用 UDP transport 条件装配；四个公开入口已增加 Redis 分布式 per-client 限流（Bootstrap 30 次/60 秒、Login 10 次/60 秒，按 socket remoteAddr）。仍需部署启用、KMS/Secret/Vendor Profile 配置和运行验收，缺依赖时返回 HTTP 503 或 fail closed。结果查询、退出和完整状态机尚未完成。因此仅完成契约登记，不满足本 Feature 的页面开发前置条件。
