@@ -80,5 +80,6 @@
 
 - Login 的真实可用运行结果尚未验证；管理平台已具备 opt-in 的 Portal Client 专用 UDP transport 与 PortalClientWorkflowService 条件装配，但部署配置、KMS/Secret 和 Vendor Profile allowlist 未经运行验收。
 - Bootstrap 按 socket remoteAddr 每路径 30 次/60 秒、Login 每路径 10 次/60 秒执行 Redis 分布式限流；客户端地址不从 Forwarded/X-Forwarded-For 读取。
+- Portal Web 跨域默认关闭；如终端页面与 API 不同源，部署必须将前端 Origin 精确加入 radius.portal.web.cors.allowed-origins。仅允许 POST/OPTIONS 和 Content-Type，不允许跨域 Cookie/credentials。
 - 登录结果查询、Web Logout、独立 Portal Visit 验证/恢复 API 尚未交付。
 - 未实现终端页面，不调用尚未完成的 API；待后端端到端 API 和状态机完成后再实施。
