@@ -84,7 +84,7 @@ function decodeBase64(value: string): ArrayBuffer {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes.buffer;
+  return bytes.buffer as ArrayBuffer;
 }
 
 function encodeBase64(value: ArrayBuffer): string {
@@ -122,6 +122,7 @@ async function encryptCredentials(
 
   const rawAesKey = crypto.getRandomValues(new Uint8Array(32));
   const nonce = crypto.getRandomValues(new Uint8Array(12));
+  let additionalData: Uint8Array | undefined;
   try {
     const publicKey = await crypto.subtle.importKey(
       'spki',
@@ -132,7 +133,7 @@ async function encryptCredentials(
     );
     const aesKey = await crypto.subtle.importKey('raw', asArrayBuffer(rawAesKey), { name: 'AES-GCM' }, false, ['encrypt']);
     const encryptedKey = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, asArrayBuffer(rawAesKey));
-    const additionalData = encoder.encode(`PORTAL_WEB_CREDENTIALS|v1|${material.keyId}|${ticket}`);
+    additionalData = encoder.encode(`PORTAL_WEB_CREDENTIALS|v1|${material.keyId}|${ticket}`);
     const ciphertext = await crypto.subtle.encrypt(
       { name: 'AES-GCM', iv: asArrayBuffer(nonce), additionalData: asArrayBuffer(additionalData), tagLength: 128 },
       aesKey,
@@ -150,6 +151,8 @@ async function encryptCredentials(
     usernameBytes.fill(0);
     passwordBytes.fill(0);
     payload.fill(0);
+    nonce.fill(0);
+    additionalData?.fill(0);
   }
 }
 
