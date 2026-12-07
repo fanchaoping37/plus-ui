@@ -200,7 +200,7 @@ async function submitLogout() {
   logoutUnknown.value = false;
   try {
     const response = await logoutPortalWeb(index.value, window.location.search, ticket);
-    if (response.loggedOut) await loadBootstrap();
+    if (response.loggedOut || response.status === 'SESSION_NOT_FOUND') await loadBootstrap();
     else if (response.outcomeIndeterminate) logoutUnknown.value = true;
     else logoutError.value = response.message;
   } catch (error) {
