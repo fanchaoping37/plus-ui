@@ -83,3 +83,12 @@
 - Bootstrap body 为可选 index；Login body 为可选 index、visitTicket 和加密 credentials envelope。path/body index 必须一致；不提交明文密码、MAC、AC IP、NAS IP、tenantUuid 或 nasDeviceId。
 - 页面使用 Web Crypto API 在内存中完成 RSA-OAEP/AES-GCM 加密，Ticket 仅保存在组件内存；不使用 localStorage/sessionStorage，不自动重发 UNKNOWN。
 - 页面显示 AUTHENTICATED、AUTHENTICATED_WITH_WARNING、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE；只有 authenticated=true 才显示认证成功。登录状态不冒充 RADIUS Grant/Accounting Session。
+
+
+## 7. 在线用户状态页与统一页面入口（2026-12-07）
+
+- `GET /portal/web/{index}` 与 `GET /portal/web/{index}/logout` 均返回同一个 SPA；页面加载后自动调用 Bootstrap。
+- ONLINE 显示当前 username、终端 IP、认证时间和下线按钮；OFFLINE 显示登录表单；REVIEW_REQUIRED 显示需要管理员核查，不提供登录/下线操作。
+- 登录成功后重新 Bootstrap，获取绑定当前 Portal Session 的 Logout Ticket，再切换 ONLINE 视图。
+- 下线点击调用 `POST /portal/web/{index}/logout`；只有后端确认的 Logout 结果才显示成功，UNKNOWN 不自动重发。
+- 个人资料只展示后端明确返回的字段；当前不展示未建立可信映射的姓名、手机号、套餐或 RADIUS 计费状态。

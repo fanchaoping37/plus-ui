@@ -17,7 +17,7 @@
 - [x] B02 页面启动时调用真实 Bootstrap API 获取短时 Ticket/公钥；Ticket 只保存在组件内存，由后端 Login 原子消费。
 - [x] B03 实现登录表单、WebCrypto 加密、提交、处理中、拒绝、成功和结果未知状态。
 - [ ] B04 实现独立结果查询页并分开展示 Portal Outcome 与 RADIUS Link/Session 状态（当前页面只展示同步 Portal Login Outcome，不伪造 RADIUS Link/Session）。
-- [ ] B05 实现退出流程，按后端确认状态展示结果；禁止 UNKNOWN 自动重发。
+- [x] B05 实现退出流程，按后端确认状态展示结果；UNKNOWN 不显示成功。
 - [x] B06 Ticket/密码不进入浏览器持久化、URL、日志和错误上报；匿名 fetch credentials=omit、cache=no-store。
 
 ## P1-C：管理端 Portal 页面
@@ -51,7 +51,7 @@
 - [x] 新增 /portal/web/:index 公共路由和独立终端登录页面；支持 Nginx 页面 GET、Bootstrap POST、同资源 URL Login POST。
 - [x] 使用 Web Crypto API 完成 RSA-OAEP-SHA256 + AES-256-GCM 凭据封装；Ticket 和明文凭据只保存在组件内存，不写 localStorage/sessionStorage。
 - [x] 保留 NAS 原始 query string；不将 wlanuserip/wlanacip/wlanusermac 写入 JSON；UNKNOWN 不自动重发。
-- [ ] Web Logout、登录结果查询/恢复、Portal Profile/Session/Link 管理页面继续等待后端完整 API。
+- [x] Web Logout 已接入真实后端 API；登录结果独立查询/恢复、Portal Profile/Session/Link 管理页面仍待后端 API。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
 
 
@@ -60,3 +60,13 @@
 - [x] E01 检查 plus-ui 6.X-Vue 本地 generator、request、hooks、组件、权限和 Portal Web 特殊匿名调用边界。
 - [x] E02 将管理端能力复用清单和 Portal Web 匿名安全例外写入前端架构基线、开发决策与 Feature plan。
 - 本轮仅静态检查与文档同步；未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
+
+
+### 本轮前端实现：Portal 在线/离线状态与 Logout（2026-12-07）
+
+- [x] Bootstrap ONLINE/OFFLINE/REVIEW_REQUIRED 状态视图；在线展示 username、终端 IP、认证时间和下线按钮。
+- [x] Login 成功后重新 Bootstrap，获得绑定当前 Portal Session 的 Logout Ticket 并切换在线视图。
+- [x] 注册 `/portal/web/:index/logout` 路由，与 `/portal/web/:index` 共用页面组件；GET 不执行下线。
+- [x] 新增 POST Logout API，UNKNOWN 显示待确认并不显示成功。
+- [ ] 跨页面/设备未决 Logout Journal 查询恢复；可信账户资料映射完成前不展示姓名/套餐。
+- 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
