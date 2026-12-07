@@ -46,3 +46,36 @@
 3. 等待后端 Portal Session/Link 查询 API。
 4. 逐项接入终端页面和管理页面。
 5. 更新前端架构基线与开发决策；不运行测试、lint、类型检查、构建或联调。
+
+
+## 6. 后端 Portal Web 直接 URL API 初始契约（2026-12-07）
+
+后端 Radius-Vue-Plus/develop 已提交以下真实 Controller 路由，但尚未形成可用端到端登录服务；Login 在 PortalClientWorkflowService 未接入管理平台前会返回 HTTP 503。因此本节仅作为接口契约记录，不授权开始页面调用或把任务标记完成。
+
+### Bootstrap
+
+- Method/Path：POST /portal/web/{index}/bootstrap
+- Request body：无。
+- Response data 字段：index、visitUuid、visitTicket、ticketExpiresAt、keyId、publicKeyX509Base64、encryptionAlgorithm、credentialPayloadFormat。
+- Ticket 有效期 120 秒，绑定服务端 index/NAS/tenant、Visit UUID 和服务端观察到的客户端 IPv4；Ticket 仅使用内存态，不得写 localStorage/sessionStorage、URL 或日志。
+- 当前服务端只信任 socket remote address；可信代理链尚未实现。
+
+### Login
+
+- Method/Path：POST /portal/web/{index}/login（路径 index）或 POST /portal/web/login（JSON body 提供 index）。
+- JSON body：visitTicket、credentials；credentials 字段为 keyId、encryptedKey、nonce、ciphertext，Base64 编码。
+- 不提交 MAC、tenantUuid、nasDeviceId、NAS Secret、NAS endpoint 或浏览器自报终端 IP。
+- 路径和 body 同时出现 index 时必须一致。
+
+### Browser credential envelope
+
+- RSA-OAEP 使用 SHA-256，MGF1-SHA256；AES key 为 256 bit；AES-GCM nonce 12 bytes，tag 128 bit。
+- AAD UTF-8：PORTAL_WEB_CREDENTIALS|v1|<keyId>|<visitTicket>。
+- AES-GCM 明文为二进制长度前缀：2-byte unsigned big-endian username UTF-8 length + username bytes + 2-byte unsigned big-endian password UTF-8 length + password bytes；username 1..253 字符，password 1..256 字符。
+- 前端实现时必须使用 Web Crypto API 在内存中完成封装；不把明文密码、AES key 或 Ticket 写入持久化存储，不将密文拼入 URL。
+
+### 尚未具备的契约
+
+- Login 的真实可用运行结果尚未验证；PortalClientWorkflowService/UDP transport 尚未从管理平台接入。
+- 登录结果查询、Web Logout、独立 Portal Visit 验证/恢复 API 尚未交付。
+- 未实现终端页面，不调用尚未完成的 API；待后端端到端 API 和状态机完成后再实施。
