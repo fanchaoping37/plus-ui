@@ -4,7 +4,7 @@
 
 ## P1-A：API 契约确认
 
-- [x] A00 记录后端初始直接 URL API 契约：Bootstrap、Login 路由、Visit/Ticket 绑定和 WebCrypto envelope 格式已同步至 plan.md；此项仅为契约记录，不代表端到端 API 可用。
+- [x] A00 按后端最新 Controller/DTO 同步 Nginx 页面 GET、同资源 URL Login POST、Bootstrap、可信 ingress 和 WebCrypto envelope 契约。
 - [ ] A01 获取后端 Portal Visit/Ticket API 的真实 Controller、DTO、权限/匿名访问边界和错误码。
 - [ ] A02 获取后端 Portal Web 登录/结果/退出 API 的真实状态机和幂等契约。
 - [ ] A03 获取后端 Vendor/Portal Message/Attribute Profile API、DTO、权限和版本发布规则。
@@ -13,12 +13,12 @@
 
 ## P1-B：终端 Portal Web
 
-- [ ] B01 建立独立 Portal 路由组和轻量布局。
-- [ ] B02 实现一次性 Ticket 校验和安全上下文装载。
-- [ ] B03 实现登录表单、提交、处理中、拒绝、成功、UNKNOWN 状态。
-- [ ] B04 实现结果页，分开展示 Portal Outcome 与 RADIUS Link/Session 状态。
+- [x] B01 建立独立 Portal 路由组和轻量布局；/portal/web/:index 不加载管理端 Layout。
+- [x] B02 页面启动时调用真实 Bootstrap API 获取短时 Ticket/公钥；Ticket 只保存在组件内存，由后端 Login 原子消费。
+- [x] B03 实现登录表单、WebCrypto 加密、提交、处理中、拒绝、成功和结果未知状态。
+- [ ] B04 实现独立结果查询页并分开展示 Portal Outcome 与 RADIUS Link/Session 状态（当前页面只展示同步 Portal Login Outcome，不伪造 RADIUS Link/Session）。
 - [ ] B05 实现退出流程，按后端确认状态展示结果；禁止 UNKNOWN 自动重发。
-- [ ] B06 检查 Ticket/密码不进入浏览器持久化、URL、日志和错误上报。
+- [x] B06 Ticket/密码不进入浏览器持久化、URL、日志和错误上报；匿名 fetch credentials=omit、cache=no-store。
 
 ## P1-C：管理端 Portal 页面
 
@@ -39,7 +39,17 @@
 
 ### 后端当前限制（2026-12-07）
 
-- Bootstrap：POST /portal/web/{index}/bootstrap（路径 index）或 POST /portal/web/bootstrap（body index），返回 Visit UUID、120 秒 Ticket、active keyId 和公钥。
-- Login：POST /portal/web/{index}/login 或 POST /portal/web/login；请求携带 visitTicket 与 credentials envelope。
-- 后端已增加默认关闭的 Portal Client 专用 UDP transport 条件装配及 Redis per-client 限流（Bootstrap 30/60s、Login 10/60s，按 socket remoteAddr）；部署配置、KMS/Secret 和已验证 Vendor Profile allowlist 尚未配置/验收；未就绪时 Login 返回 HTTP 503 或 fail closed。不得接入终端页面。
+- Bootstrap：POST /portal/web/{index}/bootstrap，body 可省略或重复提供 index，返回 Visit UUID、120 秒 Ticket、active keyId 和公钥。
+- Login：POST /portal/web/{index}，与 Nginx 页面 GET 使用相同资源路径；请求携带可选 index、visitTicket 与 credentials envelope。
+- 后端已增加默认关闭的 Portal Client 专用 UDP transport 条件装配及 Redis per-client 限流（Bootstrap 30/60s、Login 10/60s，按可信 ingress 解析地址和 URI）；部署配置、KMS/Secret 和已验证 Vendor Profile allowlist 尚未配置/验收；未就绪时 Login 返回 HTTP 503 或 fail closed。
 - 登录结果查询、Web Logout 和完整状态机未交付；A01/A02 继续保持未完成，P1-B 页面任务不启动。
+
+
+### 本轮前端实现（2026-12-07）
+
+- [x] 新增匿名 Portal Web API helper：直接使用 fetch、credentials=omit、cache=no-store，不携带管理端登录态。
+- [x] 新增 /portal/web/:index 公共路由和独立终端登录页面；支持 Nginx 页面 GET、Bootstrap POST、同资源 URL Login POST。
+- [x] 使用 Web Crypto API 完成 RSA-OAEP-SHA256 + AES-256-GCM 凭据封装；Ticket 和明文凭据只保存在组件内存，不写 localStorage/sessionStorage。
+- [x] 保留 NAS 原始 query string；不将 wlanuserip/wlanacip/wlanusermac 写入 JSON；UNKNOWN 不自动重发。
+- [ ] Web Logout、登录结果查询/恢复、Portal Profile/Session/Link 管理页面继续等待后端完整 API。
+- 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
