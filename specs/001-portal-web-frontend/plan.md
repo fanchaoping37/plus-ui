@@ -52,7 +52,7 @@
 
 ### 页面与 Nginx 路由
 
-- GET /portal/web/{index} 由 Nginx 返回 SPA index.html；Vue Router 的 /portal/web/:index 渲染独立终端登录页，不加载管理端 Layout/登录态。
+- GET /portal/web/{index} 由 Nginx 返回 SPA index.html；Vue Router 的 /portal/web/:index 渲染独立终端登录页，不加载管理端 Layout/登录态；src/permission.ts 将 /portal/web/* 加入免管理端 Token 白名单。
 - POST /portal/web/{index}/bootstrap 由 Nginx 代理到后端 Bootstrap Controller。
 - POST /portal/web/{index} 由 Nginx 代理到后端 Login Controller；它与 GET 页面使用同一资源 URL，不使用 /login 后缀。
 - NAS 原始 query string 在 Bootstrap 与 Login 请求中原样保留。前端只读取 path index，不把 wlanuserip/wlanacip/wlanusermac 写入 JSON。
