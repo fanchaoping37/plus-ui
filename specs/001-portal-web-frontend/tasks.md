@@ -4,6 +4,7 @@
 
 ## P1-A：API 契约确认
 
+- [x] A00 记录后端初始直接 URL API 契约：Bootstrap、Login 路由、Visit/Ticket 绑定和 WebCrypto envelope 格式已同步至 plan.md；此项仅为契约记录，不代表端到端 API 可用。
 - [ ] A01 获取后端 Portal Visit/Ticket API 的真实 Controller、DTO、权限/匿名访问边界和错误码。
 - [ ] A02 获取后端 Portal Web 登录/结果/退出 API 的真实状态机和幂等契约。
 - [ ] A03 获取后端 Vendor/Portal Message/Attribute Profile API、DTO、权限和版本发布规则。
@@ -34,3 +35,11 @@
 - [ ] D03 对照后端 API/DTO/权限逐项静态核验。
 - [ ] D04 用户未授权前不运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
 
+
+
+### 后端当前限制（2026-12-07）
+
+- Bootstrap：POST /portal/web/{index}/bootstrap，返回 Visit UUID、120 秒 Ticket、active keyId 和公钥。
+- Login：POST /portal/web/{index}/login 或 POST /portal/web/login；请求携带 visitTicket 与 credentials envelope。
+- 后端 Login 目前尚未装配管理平台到独立 RADIUS Data Plane 的 PortalClientWorkflowService/UDP transport，调用会返回 HTTP 503；不得接入终端页面。
+- 登录结果查询、Web Logout 和完整状态机未交付；A01/A02 继续保持未完成，P1-B 页面任务不启动。
