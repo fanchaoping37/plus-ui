@@ -57,6 +57,7 @@ import { useRoute } from 'vue-router';
 import {
   bootstrapPortalWeb,
   loginPortalWeb,
+  PortalWebOutcomeUnknownError,
   type PortalWebBootstrapData,
   type PortalWebCredentialEnvelope,
   type PortalWebLoginResponse
@@ -185,7 +186,17 @@ async function submitLogin() {
     );
   } catch (error) {
     password.value = '';
-    formError.value = error instanceof Error ? error.message : '登录请求失败，请刷新页面后重试';
+    if (error instanceof PortalWebOutcomeUnknownError) {
+      result.value = {
+        status: 'AUTHENTICATION_INDETERMINATE',
+        authenticated: false,
+        outcomeIndeterminate: true,
+        message: error.message
+      };
+    } else {
+      bootstrap.value = undefined;
+      formError.value = error instanceof Error ? error.message + '，请刷新页面重新获取登录票据' : '登录请求失败，请刷新页面重新获取登录票据';
+    }
   } finally {
     submitting.value = false;
   }
