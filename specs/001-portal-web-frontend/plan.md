@@ -54,8 +54,8 @@
 
 ### Bootstrap
 
-- Method/Path：POST /portal/web/{index}/bootstrap
-- Request body：无。
+- Method/Path：POST /portal/web/{index}/bootstrap（index 在路径，body 可省略）或 POST /portal/web/bootstrap（index 在 JSON body）。
+- Body-index request：{ "index": "indexv1" }；path 与 body 同时提供时必须一致。
 - Response data 字段：index、visitUuid、visitTicket、ticketExpiresAt、keyId、publicKeyX509Base64、encryptionAlgorithm、credentialPayloadFormat。
 - Ticket 有效期 120 秒，绑定服务端 index/NAS/tenant、Visit UUID 和服务端观察到的客户端 IPv4；Ticket 仅使用内存态，不得写 localStorage/sessionStorage、URL 或日志。
 - 当前服务端只信任 socket remote address；可信代理链尚未实现。
