@@ -64,6 +64,7 @@
 
 - Method/Path：POST /portal/web/{index}/login（路径 index）或 POST /portal/web/login（JSON body 提供 index）。
 - JSON body：visitTicket、credentials；credentials 字段为 keyId、encryptedKey、nonce、ciphertext，Base64 编码。
+- 统一响应包装为 R：成功 HTTP 200 且 body 含 code=200、msg、data；错误 HTTP status 与 body.code 一致，data=null。
 - 不提交 MAC、tenantUuid、nasDeviceId、NAS Secret、NAS endpoint 或浏览器自报终端 IP。
 - 路径和 body 同时出现 index 时必须一致。
 
