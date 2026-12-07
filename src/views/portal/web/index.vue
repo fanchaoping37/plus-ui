@@ -6,6 +6,10 @@
       <div v-else-if="bootstrapError" class="portal-error" role="alert">
         {{ bootstrapError }} <button type="button" @click="loadBootstrap">重新查询</button>
       </div>
+      <div v-else-if="!bootstrap" class="portal-error" role="alert">
+        {{ formError || '无法获取当前上网状态' }}
+        <button type="button" @click="loadBootstrap">重新查询</button>
+      </div>
       <section v-else-if="bootstrap?.state === 'REVIEW_REQUIRED'">
         <h1>上网状态需要核实</h1>
         <p class="portal-warning">当前终端存在多个匹配的在线会话，系统不会自动选择或下线其中任何一个，请联系网络管理员。</p>
