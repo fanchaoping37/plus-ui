@@ -14,7 +14,7 @@
         <label for="portal-username">上网账号</label>
         <input
           id="portal-username"
-          v-model.trim="username"
+          v-model="username"
           autocomplete="username"
           maxlength="253"
           required
@@ -41,7 +41,7 @@
       <section v-if="result" class="portal-result" aria-live="polite">
         <h2>{{ resultTitle }}</h2>
         <p>{{ result.message }}</p>
-        <p v-if="result.outcomeIndeterminate" class="portal-warning">
+        <p v-if="result.outcomeIndeterminate || result.status === 'INDETERMINATE'" class="portal-warning">
           认证结果尚未确认。请勿重复提交，请联系网络管理员核实。
         </p>
       </section>
