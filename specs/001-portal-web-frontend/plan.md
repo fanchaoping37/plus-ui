@@ -48,38 +48,61 @@
 5. 更新前端架构基线与开发决策；不运行测试、lint、类型检查、构建或联调。
 
 
-## 6. 后端 Portal Web 直接 URL API 初始契约（2026-12-07）
+## 6. 后端 Portal Web API 与终端页面实现
 
-后端 Radius-Vue-Plus/develop 已提交以下真实 Controller 路由，并增加了默认关闭的 Portal Client 专用 UDP transport 条件装配；但尚未完成部署启用、KMS/Secret/Vendor Profile 配置和运行验收。缺少这些部署依赖时 Login 返回 HTTP 503 或 fail closed。因此本节仅作为接口契约记录，不授权开始页面调用或把任务标记完成。
+### 页面与 Nginx 路由
+
+- GET /portal/web/{index} 由 Nginx 返回 SPA index.html；Vue Router 的 /portal/web/:index 渲染独立终端登录页，不加载管理端 Layout/登录态。
+- POST /portal/web/{index}/bootstrap 由 Nginx 代理到后端 Bootstrap Controller。
+- POST /portal/web/{index} 由 Nginx 代理到后端 Login Controller；它与 GET 页面使用同一资源 URL，不使用 /login 后缀。
+- NAS 原始 query string 在 Bootstrap 与 Login 请求中原样保留。前端只读取 path index，不把 wlanuserip/wlanacip/wlanusermac 写入 JSON。
+
+Nginx 位置示例（按部署 upstream/root 调整）：
+
+```nginx
+location ^~ /portal/web/ {
+    if ($request_method = GET) {
+        rewrite ^ /index.html last;
+    }
+
+    proxy_pass http://radius_platform;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+- 后端必须配置 radius.portal.web.ingress.trusted-proxies，只填写 Nginx 到后端的真实 socket peer CIDR；不能信任任意客户端的 X-Forwarded-For。
+- 若 TLS 在 Nginx 终止且后端看到 HTTP，Portal Web CORS 配置必须显式允许浏览器的 HTTPS Origin；同源前端使用相同公开域名。
 
 ### Bootstrap
 
-- Method/Path：POST /portal/web/{index}/bootstrap（index 在路径，body 可省略）或 POST /portal/web/bootstrap（index 在 JSON body）。
-- Body-index request：{ "index": "indexv1" }；path 与 body 同时提供时必须一致。
-- Response data 字段：index、visitUuid、visitTicket、ticketExpiresAt、keyId、publicKeyX509Base64、encryptionAlgorithm、credentialPayloadFormat。
-- Ticket 有效期 120 秒，绑定服务端 index/NAS/tenant、Visit UUID 和服务端观察到的客户端 IPv4；Ticket 仅使用内存态，不得写 localStorage/sessionStorage、URL 或日志。
-- 当前服务端只信任 socket remote address；可信代理链尚未实现。
+- Method/Path：POST /portal/web/{index}/bootstrap。
+- Body 可省略；如提交仅含 { "index": "indexv1" }，并要求与 path 一致。
+- Response data：index、visitUuid、visitTicket、ticketExpiresAt、keyId、publicKeyX509Base64、encryptionAlgorithm、credentialPayloadFormat。
+- Ticket 120 秒，一次性，绑定服务端 index/NAS/tenant/Visit UUID 和可信 ingress 客户端 IPv4；Ticket 仅保存在组件内存，不写浏览器持久化或 URL。
 
 ### Login
 
-- Method/Path：POST /portal/web/{index}/login（路径 index）或 POST /portal/web/login（JSON body 提供 index）。
-- JSON body：visitTicket、credentials；credentials 字段为 keyId、encryptedKey、nonce、ciphertext，Base64 编码。后端约束 index ≤64 字符、Ticket ≤256 字符、keyId ≤64、encryptedKey ≤1400、nonce ≤32、ciphertext ≤5500；前端应按此限制输入并避免生成超长 envelope。
-- Bootstrap 限流为每 socket remoteAddr/路由 30 次/60 秒；Login 为 10 次/60 秒。path-index 与 body-index 两种路由各自计数，不能通过自动重试绕过限流。
-- 统一响应包装为 R：成功 HTTP 200 且 body 含 code=200、msg、data；错误 HTTP status 与 body.code 一致，data=null。
-- 不提交 MAC、tenantUuid、nasDeviceId、NAS Secret、NAS endpoint 或浏览器自报终端 IP。
-- 路径和 body 同时出现 index 时必须一致。
+- Method/Path：POST /portal/web/{index}，与页面 GET 相同资源路径。
+- JSON body：可选 index、visitTicket、credentials；path/body index 若同时提供必须一致。
+- credentials：keyId、encryptedKey、nonce、ciphertext。禁止明文 username/password。
+- 不提交 wlanuserip、wlanacip、wlanusermac、nasip、tenantUuid、nasDeviceId、NAS Secret 或 endpoint。
+- NAS 重定向 query string 保留在请求 URL。wlanuserip 若存在由后端校验其与可信 ingress 客户端 IPv4 一致；wlanacip/wlanusermac 不作为认证条件。直接 URL 无 query 参数且无 MAC 合法。
+- Bootstrap 限流 30/60s，Login 10/60s，后端按可信 ingress 客户端地址和 URI 分桶；前端不自动重试。
+- 响应包装为 R：成功 HTTP 200 且 code=200、data 非空；错误 HTTP status 与 code 一致。
+- 登录响应状态：AUTHENTICATED、AUTHENTICATED_WITH_WARNING、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE。只有 authenticated=true 显示成功；UNKNOWN 不自动重发。
 
-### Browser credential envelope
+### Web Crypto 凭据封装
 
-- RSA-OAEP 使用 SHA-256，MGF1-SHA256；AES key 为 256 bit；AES-GCM nonce 12 bytes，tag 128 bit。
+- RSA-OAEP 使用 SHA-256；AES key 为 256 bit；AES-GCM nonce 12 bytes，tag 128 bit。
 - AAD UTF-8：PORTAL_WEB_CREDENTIALS|v1|<keyId>|<visitTicket>。
-- AES-GCM 明文为二进制长度前缀：2-byte unsigned big-endian username UTF-8 length + username bytes + 2-byte unsigned big-endian password UTF-8 length + password bytes；username 1..253 字符，password 1..256 字符。
-- 前端实现时必须使用 Web Crypto API 在内存中完成封装；不把明文密码、AES key 或 Ticket 写入持久化存储，不将密文拼入 URL。
+- AES-GCM 明文：2-byte unsigned big-endian username UTF-8 length + username bytes + 2-byte unsigned big-endian password UTF-8 length + password bytes。
+- 前端只在内存中持有 username/password/Ticket/AES key；密码提交后清空，临时 AES key 和明文字节缓冲区尽力清零。
+- fetch 使用 credentials=omit、cache=no-store；不走管理端登录态和管理 API 请求拦截器。
 
-### 尚未具备的契约
+### 当前页面实现范围
 
-- Login 的真实可用运行结果尚未验证；管理平台已具备 opt-in 的 Portal Client 专用 UDP transport 与 PortalClientWorkflowService 条件装配，但部署配置、KMS/Secret 和 Vendor Profile allowlist 未经运行验收。
-- Bootstrap 按 socket remoteAddr 每路径 30 次/60 秒、Login 每路径 10 次/60 秒执行 Redis 分布式限流；客户端地址不从 Forwarded/X-Forwarded-For 读取。
-- Portal Web 跨域默认关闭；如终端页面与 API 不同源，部署必须将前端 Origin 精确加入 radius.portal.web.cors.allowed-origins。仅允许 POST/OPTIONS 和 Content-Type，不允许跨域 Cookie/credentials。
-- 登录结果查询、Web Logout、独立 Portal Visit 验证/恢复 API 尚未交付。
-- 未实现终端页面，不调用尚未完成的 API；待后端端到端 API 和状态机完成后再实施。
+- 已新增独立 /portal/web/:index 路由、匿名 API helper 和终端登录页面；实现 Bootstrap、WebCrypto envelope、同资源 URL Login 和状态展示。
+- 尚未实现 Web Logout、结果查询/恢复页面和管理端 Portal Profile/Session/Link 页面；未完成后端契约的部分不得虚构。
+- 用户明确不测试；不运行 pnpm、lint、类型检查、构建、浏览器或 API 联调。
