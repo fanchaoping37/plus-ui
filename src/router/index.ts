@@ -53,6 +53,13 @@ export const constantRoutes: RouteRecordRaw[] = [
     hidden: true
   },
   {
+    path: '/portal/web/:index',
+    component: () => import('@/views/portal/web/index.vue'),
+    hidden: true,
+    name: 'PortalWebTerminal',
+    meta: { title: '网络认证', noCache: true }
+  },
+  {
     path: '/:pathMatch(.*)*',
     component: () => import('@/views/error/404.vue'),
     hidden: true
