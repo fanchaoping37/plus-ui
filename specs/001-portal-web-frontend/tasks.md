@@ -39,7 +39,7 @@
 
 ### 后端当前限制（2026-12-07）
 
-- Bootstrap：POST /portal/web/{index}/bootstrap，返回 Visit UUID、120 秒 Ticket、active keyId 和公钥。
+- Bootstrap：POST /portal/web/{index}/bootstrap（路径 index）或 POST /portal/web/bootstrap（body index），返回 Visit UUID、120 秒 Ticket、active keyId 和公钥。
 - Login：POST /portal/web/{index}/login 或 POST /portal/web/login；请求携带 visitTicket 与 credentials envelope。
 - 后端 Login 目前尚未装配管理平台到独立 RADIUS Data Plane 的 PortalClientWorkflowService/UDP transport，调用会返回 HTTP 503；不得接入终端页面。
 - 登录结果查询、Web Logout 和完整状态机未交付；A01/A02 继续保持未完成，P1-B 页面任务不启动。
