@@ -43,6 +43,16 @@
 - 未验证 Profile 不显示为可用于生产设备。
 - 消息 Type、方向、字段和 Authenticator 配置来自后端真实 DTO，不在前端硬编码成“通用标准”。
 
+
+### US-06 管理员核验 Portal Client 登录操作
+
+作为租户管理员，我希望按指定 NAS 查询 Portal PAP/CHAP 登录操作及 Challenge、Authenticate、AFF_ACK_AUTH 阶段事实，并追加运维证据。
+
+- 查询必须由后端管理端登录态、独立权限和当前租户范围保护，并且每次查询必须限定 NAS。
+- 页面展示操作状态、用户名、终端 IPv4、身份映射结果、Portal Session 引用及各阶段的 Profile 版本、请求关联键、handoff 和已持久化结果。
+- 不展示 Ticket 摘要、请求指纹、密码、Portal Secret 明文、Authenticator 或可重放报文。
+- 人工证据只追加类型、说明、证据引用和观察时间；不得改写 Login Operation/Stage、补造 NAS ACK/NAK、触发重发或直接创建/关闭 Portal Session。
+
 ### US-05 管理员查看 Portal 与 RADIUS 会话关系
 
 作为管理员，我希望区分 Portal Session 与 RADIUS Session，并查看二者 Link。
