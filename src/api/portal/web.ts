@@ -1,6 +1,6 @@
 export interface PortalWebAccountInfo { username: string; authenticatedAt: string; }
 export interface PortalWebBootstrapData {
-  state: 'ONLINE' | 'OFFLINE' | 'REVIEW_REQUIRED';
+  state: 'ONLINE' | 'AUTHENTICATED_PENDING' | 'OFFLINE' | 'REVIEW_REQUIRED';
   terminalIp: string;
   account: PortalWebAccountInfo | null;
   visitUuid: string | null;

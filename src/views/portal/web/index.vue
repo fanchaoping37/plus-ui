@@ -15,10 +15,11 @@
         <p class="portal-warning">当前终端存在未决的认证或会话状态，系统不会重复发起认证，也不会自动选择或下线会话，请联系网络管理员核实。</p>
         <p>终端 IP：{{ bootstrap.terminalIp }}</p>
       </section>
-      <section v-else-if="bootstrap?.state === 'ONLINE'">
-        <div class="portal-status"><span class="online-dot"></span> 当前在线</div>
-        <h1>欢迎回来</h1>
-        <p class="portal-description">您的网络连接正在使用中</p>
+      <section v-else-if="bootstrap?.state === 'ONLINE' || bootstrap?.state === 'AUTHENTICATED_PENDING'">
+        <div v-if="bootstrap.state === 'ONLINE'" class="portal-status"><span class="online-dot"></span> 当前在线</div>
+        <h1>{{ bootstrap.state === 'ONLINE' ? '欢迎回来' : 'Portal 认证已确认' }}</h1>
+        <p v-if="bootstrap.state === 'ONLINE'" class="portal-description">已确认对应的 RADIUS 会话处于在线状态</p>
+        <p v-else class="portal-warning">NAS 已确认 Portal 认证，但尚未确认对应的 RADIUS Accounting 在线会话。当前不显示为网络在线，也不会重新发起认证。</p>
         <dl class="portal-account">
           <div><dt>当前账号</dt><dd>{{ bootstrap.account?.username || '—' }}</dd></div>
           <div><dt>终端 IP 地址</dt><dd>{{ bootstrap.terminalIp || '—' }}</dd></div>
@@ -27,7 +28,7 @@
         <p v-if="logoutError" class="portal-error" role="alert">{{ logoutError }}</p>
         <p v-if="logoutUnknown" class="portal-warning" role="alert">下线结果尚未确认，请勿重复操作。请刷新页面查询当前状态。</p>
         <button type="button" class="logout-button" :disabled="loggingOut || !bootstrap.logoutTicket" @click="submitLogout">
-          {{ loggingOut ? '正在下线…' : logoutUnknown ? '查询下线结果' : '下线' }}
+          {{ loggingOut ? '正在下线…' : logoutUnknown ? '查询下线结果' : bootstrap.state === 'ONLINE' ? '下线' : '结束 Portal 会话' }}
         </button>
       </section>
       <section v-else-if="bootstrap?.state === 'OFFLINE'">
