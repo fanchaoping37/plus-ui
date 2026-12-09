@@ -15,10 +15,11 @@
 
 - [x] B01 建立独立 Portal 路由组和轻量布局；/portal/web/:index 不加载管理端 Layout，并加入免管理端 Token 白名单。
 - [x] B02 页面启动时调用真实 Bootstrap API 获取短时 Ticket/公钥；Ticket 只保存在组件内存，由后端 Login 原子消费。
-- [x] B03 实现登录表单、WebCrypto 加密、提交、处理中、拒绝、成功和结果未知状态。
+- [x] B03 实现登录表单、WebCrypto 加密、提交、处理中、拒绝、成功和结果未知状态；区分 NAS ACK_AUTH 与本地 Session commit pending。
 - [ ] B04 实现独立结果查询页并分开展示 Portal Outcome 与 RADIUS Link/Session 状态（当前页面只展示同步 Portal Login Outcome，不伪造 RADIUS Link/Session）。
 - [x] B05 实现退出流程，按后端确认状态展示结果；UNKNOWN 不显示成功。
 - [x] B06 Ticket/密码不进入浏览器持久化、URL、日志和错误上报；匿名 fetch credentials=omit、cache=no-store。
+- [x] B07 新增 SESSION_COMMIT_PENDING 响应语义；NAS 已确认但本地 Session 未提交时不展示在线成功并锁定重复登录。
 
 ## P1-C：管理端 Portal 页面
 
@@ -30,8 +31,8 @@
 
 ## P1-D：基线同步
 
-- [ ] D01 更新前端架构基线的页面、API、权限与状态机。
-- [ ] D02 更新前端开发决策和路由/API 清单。
+- [x] D01 更新前端架构基线的页面、API、权限与状态机。
+- [x] D02 更新前端开发决策和路由/API 清单。
 - [ ] D03 对照后端 API/DTO/权限逐项静态核验。
 - [ ] D04 用户未授权前不运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
 
