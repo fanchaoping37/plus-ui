@@ -10,6 +10,7 @@
 - [ ] A03 获取后端 Vendor/Portal Message/Attribute Profile API、DTO、权限和版本发布规则。
 - [ ] A04 获取后端 Portal Session/Link 查询 API、租户隔离和分页契约。
 - [ ] A05 确认 API 不返回任何 Secret 明文，不把 Portal Outcome 映射为 RADIUS Session/Accounting 事实。
+- [x] A06 静态核对 Portal Client Login Review 列表、详情、证据历史和追加证据 API 的真实路径、DTO、权限、租户/NAS 范围及“不改写 NAS ACK/NAK”边界；仅完成契约登记，管理页面仍未开发。
 
 ## P1-B：终端 Portal Web
 
@@ -28,6 +29,7 @@
 - [ ] C03 实现 Portal Session 查询。
 - [ ] C04 实现 Portal/RADIUS Link 查询和状态分层。
 - [ ] C05 将 PENDING/UNKNOWN/REVIEW 状态作为事实展示，不提供伪造 ACK/NAK 的操作。
+- [ ] C06 实现 Portal Client Login Operation Review 列表/阶段详情/追加证据页面；只展示后端事实，证据只追加不裁决，不触发 NAS UDP。
 
 ## P1-D：基线同步
 
