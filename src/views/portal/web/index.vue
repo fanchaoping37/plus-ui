@@ -37,13 +37,14 @@
         <form @submit.prevent="submitLogin">
           <label for="portal-username">上网账号</label>
           <input id="portal-username" v-model="username" autocomplete="username" maxlength="253" required
-            :disabled="submitting || loginUnknown || !bootstrap.visitTicket" />
+            :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket" />
           <label for="portal-password">登录密码</label>
           <input id="portal-password" v-model="password" type="password" autocomplete="current-password" maxlength="256"
             required :disabled="submitting || loginUnknown || !bootstrap.visitTicket" />
           <p v-if="formError" class="portal-error" role="alert">{{ formError }}</p>
-          <p v-if="loginUnknown" class="portal-warning" role="alert">认证结果尚未确认，请勿重复提交。请刷新页面查询当前状态。</p>
-          <button type="submit" :disabled="submitting || loginUnknown || !bootstrap.visitTicket || !username || !password">
+          <p v-if="loginUnknown" class="portal-warning" role="alert">NAS 处理结果尚未确认，请勿重复提交。请联系网络管理员核实。</p>
+          <p v-if="loginSessionPending" class="portal-warning" role="alert">NAS 已确认认证成功，本地会话正在恢复。请勿重复提交。</p>
+          <button type="submit" :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket || !username || !password">
             {{ submitting ? '正在认证…' : '登录上网' }}
           </button>
         </form>
@@ -77,6 +78,7 @@ const bootstrapError = ref('');
 const formError = ref('');
 const logoutError = ref('');
 const loginUnknown = ref(false);
+const loginSessionPending = ref(false);
 const logoutUnknown = ref(false);
 
 function formatDate(value?: string | null) {
@@ -151,6 +153,7 @@ async function loadBootstrap() {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(index.value)) throw new Error('门户入口编号无效');
     bootstrap.value = await bootstrapPortalWeb(index.value, window.location.search);
     loginUnknown.value = false;
+    loginSessionPending.value = false;
     logoutUnknown.value = false;
   } catch (error) {
     bootstrap.value = undefined;
@@ -175,6 +178,8 @@ async function submitLogin() {
     if (response.authenticated) {
       username.value = '';
       await loadBootstrap();
+    } else if (response.sessionCommitPending) {
+      loginSessionPending.value = true;
     } else if (response.outcomeIndeterminate) {
       loginUnknown.value = true;
     } else {
