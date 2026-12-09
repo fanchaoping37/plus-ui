@@ -64,7 +64,7 @@
 
 ## 3. 范围与非目标
 
-纳入：终端 Portal Web、登录/退出状态展示、Portal Profile 管理、Portal Session/Link 只读运营页面。
+纳入：终端 Portal Web、登录/退出状态展示、Portal Profile 管理、Portal Session/Link 只读运营页面、Portal Client Login Operation Review 只读核验与追加式证据登记。
 
 不纳入：RADIUS/Portal UDP 客户端、Authenticator 计算、NAS CLI/SSH/NETCONF/SNMP 管理、EAP/PEAP、没有后端 API 的账单/钱包/支付页面。
 
