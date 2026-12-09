@@ -12,7 +12,7 @@
       </div>
       <section v-else-if="bootstrap?.state === 'REVIEW_REQUIRED'">
         <h1>上网状态需要核实</h1>
-        <p class="portal-warning">当前终端存在多个匹配的在线会话，系统不会自动选择或下线其中任何一个，请联系网络管理员。</p>
+        <p class="portal-warning">当前终端存在未决的认证或会话状态，系统不会重复发起认证，也不会自动选择或下线会话，请联系网络管理员核实。</p>
         <p>终端 IP：{{ bootstrap.terminalIp }}</p>
       </section>
       <section v-else-if="bootstrap?.state === 'ONLINE'">
