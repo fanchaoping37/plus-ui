@@ -23,6 +23,7 @@
 - Portal Profile：厂商、型号、固件/协议版本、消息能力、验证状态、证据来源、版本。
 - Portal Session：Portal Session 列表与详情。
 - Portal/RADIUS Link：显示 PENDING/ACTIVE/CLOSED/REVIEW 等关联状态及 RADIUS Session UUID + generation。
+- Portal Client Login Operation Review：按 NAS 查询 Login Operation、阶段快照和追加证据；不得提供状态裁决、重发或 Session 变更。
 - 不复用当前 RADIUS Session 表格来表示 Portal Session；不把 Usage Fact 作为账单。
 
 ## 3. API 集成
