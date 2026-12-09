@@ -47,7 +47,7 @@ async function postPortalWeb<T>(path: string, body?: unknown, indeterminateOnFai
     throw new Error('门户服务返回了无法识别的响应');
   }
   if (!response.ok || payload.code !== 200 || payload.data == null) {
-    if (indeterminateOnFailure && response.status >= 500) throw new PortalWebOutcomeUnknownError('NAS 处理结果尚未确认，请勿重复提交');
+    if (indeterminateOnFailure && response.status >= 500 && response.status !== 503) throw new PortalWebOutcomeUnknownError('NAS 处理结果尚未确认，请勿重复提交');
     throw new Error(payload.msg || ('门户请求失败（HTTP ' + response.status + '）'));
   }
   return payload.data;
