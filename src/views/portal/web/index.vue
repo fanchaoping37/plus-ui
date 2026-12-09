@@ -14,6 +14,14 @@
         <h1>上网状态需要核实</h1>
         <p class="portal-warning">当前终端存在未决的认证或会话状态，系统不会重复发起认证，也不会自动选择或下线会话，请联系网络管理员核实。</p>
         <p>终端 IP：{{ bootstrap.terminalIp }}</p>
+        <dl v-if="bootstrap.account" class="portal-account">
+          <div><dt>当前账号</dt><dd>{{ bootstrap.account.username }}</dd></div>
+          <div><dt>认证时间</dt><dd>{{ formatDate(bootstrap.account.authenticatedAt) }}</dd></div>
+        </dl>
+        <button v-if="bootstrap.logoutTicket" type="button" class="logout-button"
+          :disabled="loggingOut" @click="submitLogout">
+          {{ loggingOut ? '正在结束 Portal 会话…' : '结束 Portal 会话' }}
+        </button>
       </section>
       <section v-else-if="bootstrap?.state === 'ONLINE' || bootstrap?.state === 'AUTHENTICATED_PENDING'">
         <div v-if="bootstrap.state === 'ONLINE'" class="portal-status"><span class="online-dot"></span> 当前在线</div>
