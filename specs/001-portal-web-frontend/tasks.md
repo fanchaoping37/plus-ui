@@ -81,3 +81,12 @@
 - HTTP 202 是可读取的业务结果（统一 R 包装体 code=200），不是请求失败；`UNKNOWN`、`INDETERMINATE`、`SESSION_COMMIT_PENDING` 均保持锁定，禁止自动重新认证。
 - 当前后端没有精确 Portal/RADIUS Link 时，RADIUS Access 与 Accounting 明确为 `NOT_OBSERVED`，Link 为 `UNLINKED`；前端不显示 RADIUS 在线成功。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
+
+
+### Bootstrap 在线状态防误报（2026-12-09）
+
+- [x] Bootstrap 增加 `AUTHENTICATED_PENDING`；Portal Session 存在不再自动等于 ONLINE。
+- [x] `ONLINE` 必须同时满足 Link=`ACTIVE`、RADIUS Session UUID + generation 精确匹配且 `session_state=OPEN`。
+- [x] `UNLINKED`/`PENDING` 返回 `AUTHENTICATED_PENDING`；`REVIEW_REQUIRED`/冲突保留核验状态。可提供精确 Portal Logout Ticket，但不宣称 RADIUS 在线。
+- [x] HTTP 503 明确为外部副作用前依赖不可用，前端按普通可恢复错误处理；其他可能已 handoff 的 5xx 仍视为 UNKNOWN 并锁定。
+- 未运行 lint、类型检查、测试、构建、浏览器或 API 联调。

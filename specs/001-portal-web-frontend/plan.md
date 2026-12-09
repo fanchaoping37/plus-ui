@@ -30,7 +30,7 @@
 
 - 所有接口以后端已提交的 Controller/DTO/OpenAPI/权限为准。
 - Portal Web 的匿名/一次性 Ticket API 与管理 API 分开定义请求封装。
-- Login 使用后端一次性 Ticket 作为单次提交保护；HTTP 202/UNKNOWN/网络结果不确定时前端锁定页面，不自动重发。Portal Authenticate、AFF_ACK_AUTH、RADIUS Access、Accounting 和 Link 分层显示；NOT_OBSERVED 不推断在线。Logout 继续使用后端幂等契约。
+- Login 使用后端一次性 Ticket 作为单次提交保护；HTTP 202/UNKNOWN/网络结果不确定时前端锁定页面，不自动重发。Portal Authenticate、AFF_ACK_AUTH、RADIUS Access、Accounting 和 Link 分层显示；Bootstrap 只有 Link ACTIVE 且对应 RADIUS Session 为 OPEN 才返回 ONLINE，否则返回 AUTHENTICATED_PENDING/REVIEW_REQUIRED；NOT_OBSERVED 不推断在线。HTTP 503 是外部副作用前依赖不可用，可安全刷新/重试；其他可能已 handoff 的 5xx 仍锁定为未知。Logout 继续使用后端幂等契约。
 - 所有错误按后端稳定错误码映射；未知错误显示安全的通用提示。
 ### Portal Client Login Operation Review API（后端已交付，前端页面待开发）
 
