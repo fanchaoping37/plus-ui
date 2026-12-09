@@ -82,7 +82,8 @@
 - 页面加载后 POST /portal/web/{index}/bootstrap 获取 Ticket 和公钥；提交时 POST /portal/web/{index}，与页面 GET 使用相同资源路径。
 - Bootstrap body 为可选 index；Login body 为可选 index、visitTicket 和加密 credentials envelope。path/body index 必须一致；不提交明文密码、MAC、AC IP、NAS IP、tenantUuid 或 nasDeviceId。
 - 页面使用 Web Crypto API 在内存中完成 RSA-OAEP/AES-GCM 加密，Ticket 仅保存在组件内存；不使用 localStorage/sessionStorage，不自动重发 UNKNOWN。
-- 页面显示 AUTHENTICATED、AUTHENTICATED_WITH_WARNING、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE；只有 authenticated=true 才显示认证成功。登录状态不冒充 RADIUS Grant/Accounting Session。
+- 页面显示 AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING；只有 authenticated=true 才显示 Portal Session 登录成功。nasAuthenticated=true 但 sessionCommitPending=true 时提示 NAS 已确认、等待本地恢复，不显示在线成功、不允许重复提交。登录状态不冒充 RADIUS Grant/Accounting Session。
+- Login 响应区分 authenticated（Portal Session 已提交）、nasAuthenticated（NAS ACK_AUTH 已确认）、sessionCommitPending（NAS 已确认但本地 Portal Session 提交待恢复）和 outcomeIndeterminate（NAS 结果未知）。SESSION_COMMIT_PENDING 不显示为在线成功，也不得重复提交登录。
 
 
 ## 7. 在线用户状态页与统一页面入口（2026-12-07）
