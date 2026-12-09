@@ -31,6 +31,16 @@
 - Portal Web 的匿名/一次性 Ticket API 与管理 API 分开定义请求封装。
 - Login 使用后端一次性 Ticket 作为单次提交保护；UNKNOWN/网络结果不确定时前端锁定页面，不自动重发。Logout 待后端幂等契约交付后接入。
 - 所有错误按后端稳定错误码映射；未知错误显示安全的通用提示。
+### Portal Client Login Operation Review API（后端已交付，前端页面待开发）
+
+- List：`GET /aaa/portal-client/login-reviews?nasDeviceId={nasDeviceId}&afterId=0&limit=50&state=PENDING`。nasDeviceId 必填；afterId 默认 0；limit 默认 50 且上限 100；state 为 PENDING、RESOLVED、ALL。
+- Detail：`GET /aaa/portal-client/login-reviews/{nasDeviceId}/{operationUuid}`。
+- Evidence history：`GET /aaa/portal-client/login-reviews/{nasDeviceId}/{operationUuid}/evidence?limit=100`。
+- Append evidence：`POST /aaa/portal-client/login-reviews/{nasDeviceId}/{operationUuid}/evidence`，body 为 reviewUuid、evidenceKind、可选 note、evidenceReference、可选 observedAt；evidenceKind 为 NAS_AUDIT_LOG、NAS_STATE_SNAPSHOT、NETWORK_TRACE、OPERATOR_NOTE、OTHER。
+- 权限：列表/详情/历史 `aaa:portal-client-login-review:list`；追加证据 `aaa:portal-client-login-review:evidence`。tenantUuid 由后端管理会话确定，前端不得提交 tenantUuid。
+- 响应使用 R 包装。LoginReview 返回 operationUuid、nasDeviceId、username、userId、identityResolutionStatus/source、terminalIpv4、authMode、state、portalSessionUuid/portalSessionId、nasAuthenticatedAt、failureCode、intentAt、updatedAt。StageReview 返回 stageCode/state、endpointName、nasIdentity/address/port、serialNo/requestId、Vendor/Message Profile ID/version、dispatchIntentAt、transportHandoffAt、resolvedAt、failureCode。
+- Evidence 仅是追加式审计资料，不代表已验证的远端事实；页面必须明确提示“人工证据不等于 NAS ACK/NAK”。此 API 不提供任何状态裁决、Session 变更或 UDP 重发动作。
+- 管理端页面仅在本契约后端交付后接入；本轮只登记真实 API 契约，不提前添加前端 API helper 或 UI。
 - 禁止把 Ticket、密码、Secret 放入 localStorage/sessionStorage 或 URL 日志。
 
 ## 4. 路由和权限
