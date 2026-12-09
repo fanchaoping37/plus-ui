@@ -14,7 +14,7 @@
 
 - Portal Landing：展示门户品牌、服务说明及受限上下文。
 - Bootstrap：进入页面后获取短时 Ticket 和公钥；Ticket 由后端在 Login 请求中原子验证/消费，不存在独立前端 Ticket 验证 API。
-- Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、REJECTED、UNKNOWN、TICKET_EXPIRED。
+- Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、UNKNOWN、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING、TICKET_EXPIRED。SESSION_COMMIT_PENDING 表示 NAS ACK_AUTH 已确认但本地 Portal Session 事务待恢复；不显示在线成功且锁定重复提交。
 - Result：当前登录页只展示同步 Portal Login Outcome；独立结果查询及 Portal/RADIUS Link/Session 状态页等待后端查询 API。
 - Logout：待后端 Web Logout API 与既有 Logout Journal 状态机交付后实现；当前不提供伪造退出按钮。
 
@@ -91,7 +91,7 @@ location ^~ /portal/web/ {
 - NAS 重定向 query string 保留在请求 URL。wlanuserip 若存在由后端校验其与可信 ingress 客户端 IPv4 一致；wlanacip/wlanusermac 不作为认证条件。直接 URL 无 query 参数且无 MAC 合法。
 - Bootstrap 限流 30/60s，Login 10/60s，后端按可信 ingress 客户端地址和 URI 分桶；前端不自动重试。
 - 响应包装为 R：成功 HTTP 200 且 code=200、data 非空；错误 HTTP status 与 code 一致。
-- 登录响应状态：AUTHENTICATED、AUTHENTICATED_WITH_WARNING、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE。只有 authenticated=true 显示成功；UNKNOWN 不自动重发。
+- 登录响应状态：AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING。authenticated 表示 Portal Session 已提交；nasAuthenticated 表示 NAS ACK_AUTH 已确认；sessionCommitPending 表示本地 Session 事务待恢复；outcomeIndeterminate 表示 NAS 结果未知。只有 authenticated=true 显示在线成功；SESSION_COMMIT_PENDING 和 UNKNOWN 均不得重复提交。
 
 ### Web Crypto 凭据封装
 
