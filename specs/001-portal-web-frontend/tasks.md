@@ -35,7 +35,7 @@
 
 - [x] D01 更新前端架构基线的页面、API、权限与状态机。
 - [x] D02 更新前端开发决策和路由/API 清单。
-- [ ] D03 对照后端 API/DTO/权限逐项静态核验。
+- [x] D03 对照后端 Portal Web Login API/DTO 状态字段静态核验；Portal Link 管理 API/权限仍待后端交付。
 - [ ] D04 用户未授权前不运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
 
 
@@ -72,4 +72,12 @@
 - [x] 注册 `/portal/web/:index/logout` 路由，与 `/portal/web/:index` 共用页面组件；GET 不执行下线。
 - [x] 新增 POST Logout API，UNKNOWN 显示待确认并不显示成功。
 - [ ] 跨页面/设备未决 Logout Journal 查询恢复；可信账户资料映射完成前不展示姓名/套餐。
+- 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
+
+
+### 后端 Portal Login DTO 契约同步（2026-12-09）
+
+- [x] `src/api/portal/web.ts` 同步新增状态 `UNKNOWN` 和字段 `affAckAuthStatus`、`radiusAccessStatus`、`accountingStatus`、`linkStatus`、`radiusSessionUuid`、`radiusSessionGeneration`。
+- HTTP 202 是可读取的业务结果（统一 R 包装体 code=200），不是请求失败；`UNKNOWN`、`INDETERMINATE`、`SESSION_COMMIT_PENDING` 均保持锁定，禁止自动重新认证。
+- 当前后端没有精确 Portal/RADIUS Link 时，RADIUS Access 与 Accounting 明确为 `NOT_OBSERVED`，Link 为 `UNLINKED`；前端不显示 RADIUS 在线成功。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。

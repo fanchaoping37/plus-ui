@@ -15,9 +15,13 @@ export interface PortalWebBootstrapData {
 }
 export interface PortalWebCredentialEnvelope { keyId: string; encryptedKey: string; nonce: string; ciphertext: string; }
 export interface PortalWebLoginResponse {
-  status: 'AUTHENTICATED' | 'FOLLOW_UP_FAILED' | 'REJECTED' | 'INDETERMINATE' | 'AUTHENTICATION_INDETERMINATE' | 'SESSION_COMMIT_PENDING';
+  status: 'AUTHENTICATED' | 'FOLLOW_UP_FAILED' | 'REJECTED' | 'INDETERMINATE' | 'AUTHENTICATION_INDETERMINATE' | 'SESSION_COMMIT_PENDING' | 'UNKNOWN';
   authenticated: boolean; outcomeIndeterminate: boolean; nasAuthenticated: boolean; sessionCommitPending: boolean; message: string;
   terminalIp: string | null; username: string | null; authenticatedAt: string | null;
+  affAckAuthStatus: 'NOT_REQUIRED' | 'HANDED_OFF' | 'PRE_HANDOFF_FAILED' | 'UNKNOWN';
+  radiusAccessStatus: 'NOT_OBSERVED'; accountingStatus: 'NOT_OBSERVED';
+  linkStatus: 'NOT_CREATED' | 'NOT_OBSERVED' | 'UNLINKED' | 'PENDING' | 'ACTIVE' | 'REVIEW_REQUIRED' | 'CLOSED';
+  radiusSessionUuid: string | null; radiusSessionGeneration: number | null;
 }
 export interface PortalWebLogoutResponse { status: string; loggedOut: boolean; outcomeIndeterminate: boolean; message: string; }
 export class PortalWebOutcomeUnknownError extends Error {

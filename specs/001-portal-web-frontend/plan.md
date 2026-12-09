@@ -14,7 +14,7 @@
 
 - Portal Landing：展示门户品牌、服务说明及受限上下文。
 - Bootstrap：进入页面后获取短时 Ticket 和公钥；Ticket 由后端在 Login 请求中原子验证/消费，不存在独立前端 Ticket 验证 API。
-- Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、UNKNOWN、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING、TICKET_EXPIRED。SESSION_COMMIT_PENDING 表示 NAS ACK_AUTH 已确认但本地 Portal Session 事务待恢复；不显示在线成功且锁定重复提交。
+- Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING、UNKNOWN、TICKET_EXPIRED。HTTP 202 仍解析 R 包装体；UNKNOWN/INDETERMINATE/SESSION_COMMIT_PENDING 锁定重复提交。响应 DTO 独立携带 affAckAuthStatus、radiusAccessStatus、accountingStatus、linkStatus、radiusSessionUuid、radiusSessionGeneration。SESSION_COMMIT_PENDING 表示 NAS ACK_AUTH 已确认但本地 Portal Session 事务待恢复；不显示在线成功且锁定重复提交。
 - Result：当前登录页只展示同步 Portal Login Outcome；独立结果查询及 Portal/RADIUS Link/Session 状态页等待后端查询 API。
 - Logout：待后端 Web Logout API 与既有 Logout Journal 状态机交付后实现；当前不提供伪造退出按钮。
 
@@ -30,7 +30,7 @@
 
 - 所有接口以后端已提交的 Controller/DTO/OpenAPI/权限为准。
 - Portal Web 的匿名/一次性 Ticket API 与管理 API 分开定义请求封装。
-- Login 使用后端一次性 Ticket 作为单次提交保护；UNKNOWN/网络结果不确定时前端锁定页面，不自动重发。Logout 待后端幂等契约交付后接入。
+- Login 使用后端一次性 Ticket 作为单次提交保护；HTTP 202/UNKNOWN/网络结果不确定时前端锁定页面，不自动重发。Portal Authenticate、AFF_ACK_AUTH、RADIUS Access、Accounting 和 Link 分层显示；NOT_OBSERVED 不推断在线。Logout 继续使用后端幂等契约。
 - 所有错误按后端稳定错误码映射；未知错误显示安全的通用提示。
 ### Portal Client Login Operation Review API（后端已交付，前端页面待开发）
 
