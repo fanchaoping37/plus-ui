@@ -14,7 +14,7 @@
 
 - Portal Landing：展示门户品牌、服务说明及受限上下文。
 - Bootstrap：进入页面后获取短时 Ticket 和公钥；Ticket 由后端在 Login 请求中原子验证/消费，不存在独立前端 Ticket 验证 API。
-- Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING、UNKNOWN、TICKET_EXPIRED。密码可为空（CMCC §6.2.3 明确允许 PAP/CHAP 空口令），但用户名仍必填；PAP 的 16 字节 Portal 属性上限由后端凭据编码器执行。HTTP 202 仍解析 R 包装体；UNKNOWN/INDETERMINATE/SESSION_COMMIT_PENDING 锁定重复提交。响应 DTO 独立携带 affAckAuthStatus、radiusAccessStatus、accountingStatus、linkStatus、radiusSessionUuid、radiusSessionGeneration。SESSION_COMMIT_PENDING 表示 NAS ACK_AUTH 已确认但本地 Portal Session 事务待恢复；不显示在线成功且锁定重复提交。
+- Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING、UNKNOWN、TICKET_EXPIRED。密码可为空（CMCC §6.2.3 明确允许 PAP/CHAP 空口令），但用户名仍必填；PAP 的 16 字节 Portal 属性上限由后端凭据编码器执行。HTTP 202 仍解析 R 包装体；UNKNOWN/INDETERMINATE/SESSION_COMMIT_PENDING 锁定重复提交。响应 DTO 独立携带 affAckAuthStatus、radiusAccessStatus、accountingStatus、linkStatus、radiusSessionUuid、radiusSessionGeneration。SESSION_COMMIT_PENDING 表示 NAS ACK_AUTH 已确认但本地 Portal Session/Link 最终事务未保存，本次不会自动恢复；不显示在线成功、锁定当前页面重复提交，并提示核对 NAS 在线状态。
 - Result：当前登录页只展示同步 Portal Login Outcome；独立结果查询及 Portal/RADIUS Link/Session 状态页等待后端查询 API。
 - Logout：待后端 Web Logout API 与既有 Logout Journal 状态机交付后实现；当前不提供伪造退出按钮。
 
@@ -52,7 +52,7 @@
 
 ## 5. 交付顺序
 
-1. 已完成 Bootstrap/Login API 与终端登录页首阶段；后续等待结果查询/恢复、Web Logout API。
+1. 已完成 Bootstrap/Login API 与终端登录页首阶段；后续等待 Web Logout API；Portal Login 不提供跨重启结果查询/恢复。
 2. 等待后端 Profile 管理 API、权限和版本 DTO。
 3. 等待后端 Portal Session/Link 查询 API。
 4. 逐项接入终端页面和管理页面。
@@ -102,7 +102,7 @@ location ^~ /portal/web/ {
 - NAS 重定向 query string 保留在请求 URL。wlanuserip 若存在由后端校验其与可信 ingress 客户端 IPv4 一致；wlanacip/wlanusermac 不作为认证条件。直接 URL 无 query 参数且无 MAC 合法。
 - Bootstrap 限流 30/60s，Login 10/60s，后端按可信 ingress 客户端地址和 URI 分桶；前端不自动重试。
 - 响应包装为 R：成功 HTTP 200 且 code=200、data 非空；错误 HTTP status 与 code 一致。
-- 登录响应状态：AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING。authenticated 表示 Portal Session 已提交；nasAuthenticated 表示 NAS ACK_AUTH 已确认；sessionCommitPending 表示本地 Session 事务待恢复；outcomeIndeterminate 表示 NAS 结果未知。只有 authenticated=true 显示在线成功；SESSION_COMMIT_PENDING 和 UNKNOWN 均不得重复提交。
+- 登录响应状态：AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING。authenticated 表示 Portal Session 已提交；nasAuthenticated 表示 NAS ACK_AUTH 已确认；sessionCommitPending 表示本地 Session/Link 最终事务未保存且本次不会自动恢复；outcomeIndeterminate 表示 NAS 结果未知。只有 authenticated=true 显示在线成功；SESSION_COMMIT_PENDING 和 UNKNOWN 均不得重复提交。
 
 ### Web Crypto 凭据封装
 
@@ -123,4 +123,4 @@ location ^~ /portal/web/ {
 
 - 管理端 Portal Profile/Session/Link 页面必须使用 plus-ui 已有 `@/utils/request`、类型文件约定、Vue Router/Pinia/权限守卫、Element Plus、分页、字典、hooks 和本地 `gen/*.ftl` 生成骨架；不得创建第二套 HTTP、Token、权限、CRUD、表格、弹窗或分页基础设施。
 - 终端 Portal Web 是匿名公开入口，继续使用独立 fetch（credentials=omit、cache=no-store）与独立匿名路由，不得改为携带管理端 Token 的 request 客户端。
-- WebCrypto、Ticket 和 UNKNOWN 防重提交属于 Portal 领域逻辑；通用框架不替代后端 Ticket 原子消费、Journal 或 NAS ACK 事实。
+- WebCrypto、Ticket 和 UNKNOWN 防重提交属于 Portal 领域逻辑；通用框架不替代后端 Ticket 原子消费、Portal Logout Journal 或 NAS ACK 事实。
