@@ -91,7 +91,7 @@
 - 用户访问 GET /portal/web/{index}，Nginx 返回前端 SPA 页面；前端根据 path index 加载终端登录视图。
 - 直接访问模式无 NAS query 参数；NAS 重定向模式保留 wlanuserip/wlanacip/wlanusermac 等原始 query string。前端不得把这些字段复制成 JSON 身份字段。
 - 页面加载后 POST /portal/web/{index}/bootstrap 获取 Ticket 和公钥；提交时 POST /portal/web/{index}，与页面 GET 使用相同资源路径。
-- Bootstrap body 为可选 index；Login body 为可选 index、visitTicket 和加密 credentials envelope。path/body index 必须一致；不提交明文密码、MAC、AC IP、NAS IP、tenantUuid 或 nasDeviceId。
+- Bootstrap 不需要 JSON body；Login body 只包含 visitTicket 和加密 credentials envelope。index 只从 URL path 提供，不在 JSON 中重复传递；不提交明文密码、MAC、AC IP、NAS IP、tenantUuid 或 nasDeviceId。
 - 页面使用 Web Crypto API 在内存中完成 RSA-OAEP/AES-GCM 加密，Ticket 仅保存在组件内存；不使用 localStorage/sessionStorage，不自动重发 UNKNOWN。
 - 页面显示 AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_FAILED；只有 authenticated=true 才显示 Portal Session 登录成功。nasAuthenticated=true 但 sessionCommitFailed=true 时提示 NAS 已确认、但本地会话保存失败且不会自动恢复；不显示在线成功、不允许当前页面重复提交，并提示先核对 NAS 在线状态。登录状态不冒充 RADIUS Grant/Accounting Session。
 - Login 响应区分 authenticated（Portal Session 已提交）、nasAuthenticated（NAS ACK_AUTH 已确认）、sessionCommitFailed（NAS 已确认但本地 Portal Session/Link 最终事务未保存，本次不会自动恢复）和 outcomeIndeterminate（NAS 结果未知）。SESSION_COMMIT_FAILED 不显示为在线成功，也不得在当前页面重复提交；需要先核对 NAS 状态，用户明确刷新页面后才会重新获取新的 Ticket。
