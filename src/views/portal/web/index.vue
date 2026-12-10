@@ -46,7 +46,7 @@
         <form @submit.prevent="submitLogin">
           <label for="portal-username">上网账号</label>
           <input id="portal-username" v-model="username" autocomplete="username" maxlength="253" required
-            :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket" />
+            :disabled="submitting || loginUnknown || loginSessionCommitFailed || !bootstrap.visitTicket" />
           <label for="portal-password">登录密码</label>
           <input id="portal-password" v-model="password" type="password" autocomplete="current-password" maxlength="256"
             :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket" />
@@ -187,7 +187,7 @@ async function submitLogin() {
     if (response.authenticated) {
       username.value = '';
       await loadBootstrap();
-    } else if (response.sessionCommitPending) {
+    } else if (response.sessionCommitFailed) {
       loginSessionPending.value = true;
     } else if (response.outcomeIndeterminate) {
       loginUnknown.value = true;
