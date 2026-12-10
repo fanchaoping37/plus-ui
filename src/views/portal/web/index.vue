@@ -52,7 +52,7 @@
             :disabled="submitting || loginUnknown || !bootstrap.visitTicket" />
           <p v-if="formError" class="portal-error" role="alert">{{ formError }}</p>
           <p v-if="loginUnknown" class="portal-warning" role="alert">NAS 处理结果尚未确认，请勿重复提交。请联系网络管理员核实。</p>
-          <p v-if="loginSessionPending" class="portal-warning" role="alert">NAS 已确认认证成功，本地会话正在恢复。请勿重复提交。</p>
+          <p v-if="loginSessionPending" class="portal-warning" role="alert">NAS 已确认认证成功，但本地会话保存失败；系统不会自动恢复。请先联系网络管理员核对 NAS 在线状态，不要直接重复登录。</p>
           <button type="submit" :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket || !username">
             {{ submitting ? '正在认证…' : '登录上网' }}
           </button>
