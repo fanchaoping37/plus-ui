@@ -53,12 +53,12 @@ async function postPortalWeb<T>(path: string, body?: unknown, indeterminateOnFai
   return payload.data;
 }
 export function bootstrapPortalWeb(index: string, originalSearch: string): Promise<PortalWebBootstrapData> {
-  return postPortalWeb('/portal/web/' + encodeURIComponent(index) + '/bootstrap' + originalSearch, { index });
+  return postPortalWeb('/portal/web/' + encodeURIComponent(index) + '/bootstrap' + originalSearch);
 }
 export function loginPortalWeb(index: string, originalSearch: string, visitTicket: string,
   credentials: PortalWebCredentialEnvelope): Promise<PortalWebLoginResponse> {
   return postPortalWeb('/portal/web/' + encodeURIComponent(index) + originalSearch,
-    { index, visitTicket, credentials }, true);
+    { visitTicket, credentials }, true);
 }
 export function logoutPortalWeb(index: string, originalSearch: string, logoutTicket: string): Promise<PortalWebLogoutResponse> {
   return postPortalWeb('/portal/web/' + encodeURIComponent(index) + '/logout' + originalSearch, { logoutTicket }, true);
