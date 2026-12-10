@@ -49,11 +49,11 @@
             :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket" />
           <label for="portal-password">登录密码</label>
           <input id="portal-password" v-model="password" type="password" autocomplete="current-password" maxlength="256"
-            required :disabled="submitting || loginUnknown || !bootstrap.visitTicket" />
+            :disabled="submitting || loginUnknown || !bootstrap.visitTicket" />
           <p v-if="formError" class="portal-error" role="alert">{{ formError }}</p>
           <p v-if="loginUnknown" class="portal-warning" role="alert">NAS 处理结果尚未确认，请勿重复提交。请联系网络管理员核实。</p>
           <p v-if="loginSessionPending" class="portal-warning" role="alert">NAS 已确认认证成功，本地会话正在恢复。请勿重复提交。</p>
-          <button type="submit" :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket || !username || !password">
+          <button type="submit" :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket || !username">
             {{ submitting ? '正在认证…' : '登录上网' }}
           </button>
         </form>
@@ -121,7 +121,7 @@ async function encryptCredentials(
   const usernameBytes = encoder.encode(clearUsername);
   const passwordBytes = encoder.encode(clearPassword);
   if (usernameBytes.length < 1 || usernameBytes.length > 253) throw new Error('账号长度超出限制');
-  if (passwordBytes.length < 1 || passwordBytes.length > 256) throw new Error('密码长度超出限制');
+  if (passwordBytes.length > 256) throw new Error('密码长度超出限制');
   const payload = new Uint8Array(2 + usernameBytes.length + 2 + passwordBytes.length);
   const view = new DataView(payload.buffer);
   view.setUint16(0, usernameBytes.length, false);
