@@ -90,3 +90,9 @@
 - [x] `UNLINKED`/`PENDING` 返回 `AUTHENTICATED_PENDING`；`REVIEW_REQUIRED`/冲突保留核验状态。可提供精确 Portal Logout Ticket，但不宣称 RADIUS 在线。
 - [x] HTTP 503 明确为外部副作用前依赖不可用，前端按普通可恢复错误处理；其他可能已 handoff 的 5xx 仍视为 UNKNOWN 并锁定。
 - 未运行 lint、类型检查、测试、构建、浏览器或 API 联调。
+
+### 2026-12-10 Portal Web index URL-only 契约同步
+
+- [x] Bootstrap/Login 的 index 统一只从 URL path 读取；Bootstrap 不发送 JSON body，Login JSON 仅包含 visitTicket 与 credentials envelope。
+- [x] src/api/portal/web.ts 已删除 Bootstrap/Login 请求体中的 index；后端 Gateway/Application 登录方法统一只接收一个 index。
+- 本轮仅静态源码与契约同步；未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
