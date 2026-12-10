@@ -14,7 +14,7 @@
 
 - Portal Landing：展示门户品牌、服务说明及受限上下文。
 - Bootstrap：进入页面后获取短时 Ticket 和公钥；Ticket 由后端在 Login 请求中原子验证/消费，不存在独立前端 Ticket 验证 API。
-- Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING、UNKNOWN、TICKET_EXPIRED。HTTP 202 仍解析 R 包装体；UNKNOWN/INDETERMINATE/SESSION_COMMIT_PENDING 锁定重复提交。响应 DTO 独立携带 affAckAuthStatus、radiusAccessStatus、accountingStatus、linkStatus、radiusSessionUuid、radiusSessionGeneration。SESSION_COMMIT_PENDING 表示 NAS ACK_AUTH 已确认但本地 Portal Session 事务待恢复；不显示在线成功且锁定重复提交。
+- Login：提交凭据，状态包含 SUBMITTING、AUTHENTICATED、FOLLOW_UP_FAILED、REJECTED、INDETERMINATE、AUTHENTICATION_INDETERMINATE、SESSION_COMMIT_PENDING、UNKNOWN、TICKET_EXPIRED。密码可为空（CMCC §6.2.3 明确允许 PAP/CHAP 空口令），但用户名仍必填；PAP 的 16 字节 Portal 属性上限由后端凭据编码器执行。HTTP 202 仍解析 R 包装体；UNKNOWN/INDETERMINATE/SESSION_COMMIT_PENDING 锁定重复提交。响应 DTO 独立携带 affAckAuthStatus、radiusAccessStatus、accountingStatus、linkStatus、radiusSessionUuid、radiusSessionGeneration。SESSION_COMMIT_PENDING 表示 NAS ACK_AUTH 已确认但本地 Portal Session 事务待恢复；不显示在线成功且锁定重复提交。
 - Result：当前登录页只展示同步 Portal Login Outcome；独立结果查询及 Portal/RADIUS Link/Session 状态页等待后端查询 API。
 - Logout：待后端 Web Logout API 与既有 Logout Journal 状态机交付后实现；当前不提供伪造退出按钮。
 
