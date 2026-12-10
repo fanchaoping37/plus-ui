@@ -49,11 +49,11 @@
             :disabled="submitting || loginUnknown || loginSessionCommitFailed || !bootstrap.visitTicket" />
           <label for="portal-password">登录密码</label>
           <input id="portal-password" v-model="password" type="password" autocomplete="current-password" maxlength="256"
-            :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket" />
+            :disabled="submitting || loginUnknown || loginSessionCommitFailed || !bootstrap.visitTicket" />
           <p v-if="formError" class="portal-error" role="alert">{{ formError }}</p>
           <p v-if="loginUnknown" class="portal-warning" role="alert">NAS 处理结果尚未确认，请勿重复提交。请联系网络管理员核实。</p>
-          <p v-if="loginSessionPending" class="portal-warning" role="alert">NAS 已确认认证成功，但本地会话保存失败；系统不会自动恢复。请先联系网络管理员核对 NAS 在线状态，不要直接重复登录。</p>
-          <button type="submit" :disabled="submitting || loginUnknown || loginSessionPending || !bootstrap.visitTicket || !username">
+          <p v-if="loginSessionCommitFailed" class="portal-warning" role="alert">NAS 已确认认证成功，但本地会话保存失败；系统不会自动恢复。请先联系网络管理员核对 NAS 在线状态，不要直接重复登录。</p>
+          <button type="submit" :disabled="submitting || loginUnknown || loginSessionCommitFailed || !bootstrap.visitTicket || !username">
             {{ submitting ? '正在认证…' : '登录上网' }}
           </button>
         </form>
@@ -87,7 +87,7 @@ const bootstrapError = ref('');
 const formError = ref('');
 const logoutError = ref('');
 const loginUnknown = ref(false);
-const loginSessionPending = ref(false);
+const loginSessionCommitFailed = ref(false);
 const logoutUnknown = ref(false);
 
 function formatDate(value?: string | null) {
@@ -162,7 +162,7 @@ async function loadBootstrap() {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(index.value)) throw new Error('门户入口编号无效');
     bootstrap.value = await bootstrapPortalWeb(index.value, window.location.search);
     loginUnknown.value = false;
-    loginSessionPending.value = false;
+    loginSessionCommitFailed.value = false;
     logoutUnknown.value = false;
   } catch (error) {
     bootstrap.value = undefined;
@@ -188,7 +188,7 @@ async function submitLogin() {
       username.value = '';
       await loadBootstrap();
     } else if (response.sessionCommitFailed) {
-      loginSessionPending.value = true;
+      loginSessionCommitFailed.value = true;
     } else if (response.outcomeIndeterminate) {
       loginUnknown.value = true;
     } else {
