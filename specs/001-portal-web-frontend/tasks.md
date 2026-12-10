@@ -42,8 +42,8 @@
 
 ### 后端当前限制（2026-12-07）
 
-- Bootstrap：POST /portal/web/{index}/bootstrap，body 可省略或重复提供 index，返回 Visit UUID、120 秒 Ticket、active keyId 和公钥。
-- Login：POST /portal/web/{index}，与 Nginx 页面 GET 使用相同资源路径；请求携带可选 index、visitTicket 与 credentials envelope。
+- Bootstrap：POST /portal/web/{index}/bootstrap，不需要 JSON body，返回 Visit UUID、120 秒 Ticket、active keyId 和公钥。
+- Login：POST /portal/web/{index}，与 Nginx 页面 GET 使用相同资源路径；JSON 只携带 visitTicket 与 credentials envelope，index 只从 URL path 获取。
 - 后端已增加默认关闭的 Portal Client 专用 UDP transport 条件装配及 Redis per-client 限流（Bootstrap 30/60s、Login 10/60s，按可信 ingress 解析地址和 URI）；部署配置、KMS/Secret 和已验证 Vendor Profile allowlist 尚未配置/验收；未就绪时 Login 返回 HTTP 503 或 fail closed。
 - 登录结果查询、Web Logout 和完整状态机未交付；A01/A02 继续保持未完成，P1-B 页面任务不启动。
 
