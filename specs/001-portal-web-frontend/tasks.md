@@ -16,7 +16,7 @@
 
 - [x] B01 建立独立 Portal 路由组和轻量布局；/portal/web/:index 不加载管理端 Layout，并加入免管理端 Token 白名单。
 - [x] B02 页面启动时调用真实 Bootstrap API 获取短时 Ticket/公钥；Ticket 只保存在组件内存，由后端 Login 原子消费。
-- [x] B03 实现登录表单、WebCrypto 加密、提交、处理中、拒绝、成功和结果未知状态；区分 NAS ACK_AUTH 与本地 Session commit pending。
+- [x] B03 实现登录表单、WebCrypto 加密、提交、处理中、拒绝、成功和结果未知状态；区分 NAS ACK_AUTH 与本地 Session commit pending；按 CMCC 规范允许空密码输入并加密传输。
 - [ ] B04 实现独立结果查询页并分开展示 Portal Outcome 与 RADIUS Link/Session 状态（当前页面只展示同步 Portal Login Outcome，不伪造 RADIUS Link/Session）。
 - [x] B05 实现退出流程，按后端确认状态展示结果；UNKNOWN 不显示成功。
 - [x] B06 Ticket/密码不进入浏览器持久化、URL、日志和错误上报；匿名 fetch credentials=omit、cache=no-store。
