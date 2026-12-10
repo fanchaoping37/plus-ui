@@ -10,7 +10,7 @@
 - [ ] A03 获取后端 Vendor/Portal Message/Attribute Profile API、DTO、权限和版本发布规则。
 - [ ] A04 获取后端 Portal Session/Link 查询 API、租户隔离和分页契约。
 - [ ] A05 确认 API 不返回任何 Secret 明文，不把 Portal Outcome 映射为 RADIUS Session/Accounting 事实。
-- [x] A06 静态核对 Portal Client Login Review 列表、详情、证据历史和追加证据 API 的真实路径、DTO、权限、租户/NAS 范围及“不改写 NAS ACK/NAK”边界；仅完成契约登记，管理页面仍未开发。
+- [ ] A06 清理已退出活动 Portal Login 链路的 Login Review 列表/详情/证据 API 契约；后端历史数据保留策略确认后同步移除对应前端契约。
 
 ## P1-B：终端 Portal Web
 
@@ -20,7 +20,7 @@
 - [ ] B04 实现独立结果查询页并分开展示 Portal Outcome 与 RADIUS Link/Session 状态（当前页面只展示同步 Portal Login Outcome，不伪造 RADIUS Link/Session）。
 - [x] B05 实现退出流程，按后端确认状态展示结果；UNKNOWN 不显示成功。
 - [x] B06 Ticket/密码不进入浏览器持久化、URL、日志和错误上报；匿名 fetch credentials=omit、cache=no-store。
-- [x] B07 新增 SESSION_COMMIT_PENDING 响应语义；NAS 已确认但本地 Session 未提交时不展示在线成功并锁定重复登录。
+- [x] B07 SESSION_COMMIT_PENDING 表示 NAS 已确认但本地 Session/Link 最终事务未保存且本次不会自动恢复；不展示在线成功并锁定当前页面重复登录。
 
 ## P1-C：管理端 Portal 页面
 
@@ -54,7 +54,7 @@
 - [x] 新增 /portal/web/:index 公共路由和独立终端登录页面；支持 Nginx 页面 GET、Bootstrap POST、同资源 URL Login POST。
 - [x] 使用 Web Crypto API 完成 RSA-OAEP-SHA256 + AES-256-GCM 凭据封装；Ticket 和明文凭据只保存在组件内存，不写 localStorage/sessionStorage。
 - [x] 保留 NAS 原始 query string；不将 wlanuserip/wlanacip/wlanusermac 写入 JSON；UNKNOWN 不自动重发。
-- [x] Web Logout 已接入真实后端 API；登录结果独立查询/恢复、Portal Profile/Session/Link 管理页面仍待后端 API。
+- [x] Web Logout 已接入真实后端 API；Portal Login 不提供独立结果查询/跨重启恢复；Portal Profile/Session/Link 管理页面仍待后端 API。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
 
 
