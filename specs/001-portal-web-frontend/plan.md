@@ -89,14 +89,14 @@ location ^~ /portal/web/ {
 ### Bootstrap
 
 - Method/Path：POST /portal/web/{index}/bootstrap。
-- Body 可省略；如提交仅含 { "index": "indexv1" }，并要求与 path 一致。
+- 不需要 JSON body；index 只从 URL path 获取。
 - Response data：index、visitUuid、visitTicket、ticketExpiresAt、keyId、publicKeyX509Base64、encryptionAlgorithm、credentialPayloadFormat。
 - Ticket 120 秒，一次性，绑定服务端 index/NAS/tenant/Visit UUID 和可信 ingress 客户端 IPv4；Ticket 仅保存在组件内存，不写浏览器持久化或 URL。
 
 ### Login
 
 - Method/Path：POST /portal/web/{index}，与页面 GET 相同资源路径。
-- JSON body：可选 index、visitTicket、credentials；path/body index 若同时提供必须一致。
+- JSON body：只包含 visitTicket、credentials；index 只从 URL path 获取。
 - credentials：keyId、encryptedKey、nonce、ciphertext。禁止明文 username/password。
 - 不提交 wlanuserip、wlanacip、wlanusermac、nasip、tenantUuid、nasDeviceId、NAS Secret 或 endpoint。
 - NAS 重定向 query string 保留在请求 URL。wlanuserip 若存在由后端校验其与可信 ingress 客户端 IPv4 一致；wlanacip/wlanusermac 不作为认证条件。直接 URL 无 query 参数且无 MAC 合法。
