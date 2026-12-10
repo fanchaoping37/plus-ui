@@ -78,7 +78,7 @@
 ### 后端 Portal Login DTO 契约同步（2026-12-09）
 
 - [x] `src/api/portal/web.ts` 同步新增状态 `UNKNOWN` 和字段 `affAckAuthStatus`、`radiusAccessStatus`、`accountingStatus`、`linkStatus`、`radiusSessionUuid`、`radiusSessionGeneration`。
-- HTTP 202 是可读取的业务结果（统一 R 包装体 code=200），不是请求失败；`UNKNOWN`、`INDETERMINATE`、`SESSION_COMMIT_PENDING` 均保持锁定，禁止自动重新认证。
+- HTTP 202 是可读取的业务结果（统一 R 包装体 code=200），不是请求失败；`UNKNOWN`、`INDETERMINATE`、`SESSION_COMMIT_FAILED` 均保持锁定，禁止自动重新认证。
 - 当前后端没有精确 Portal/RADIUS Link 时，RADIUS Access 与 Accounting 明确为 `NOT_OBSERVED`，Link 为 `UNLINKED`；前端不显示 RADIUS 在线成功。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
 
