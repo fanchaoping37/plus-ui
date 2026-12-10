@@ -20,7 +20,7 @@
 - [ ] B04 实现独立结果查询页并分开展示 Portal Outcome 与 RADIUS Link/Session 状态（当前页面只展示同步 Portal Login Outcome，不伪造 RADIUS Link/Session）。
 - [x] B05 实现退出流程，按后端确认状态展示结果；UNKNOWN 不显示成功。
 - [x] B06 Ticket/密码不进入浏览器持久化、URL、日志和错误上报；匿名 fetch credentials=omit、cache=no-store。
-- [x] B07 SESSION_COMMIT_PENDING 表示 NAS 已确认但本地 Session/Link 最终事务未保存且本次不会自动恢复；不展示在线成功并锁定当前页面重复登录。
+- [x] B07 SESSION_COMMIT_FAILED 表示 NAS 已确认但本地 Session/Link 最终事务未保存且本次不会自动恢复；不展示在线成功并锁定当前页面重复登录。
 
 ## P1-C：管理端 Portal 页面
 
