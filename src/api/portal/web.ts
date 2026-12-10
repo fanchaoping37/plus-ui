@@ -15,8 +15,8 @@ export interface PortalWebBootstrapData {
 }
 export interface PortalWebCredentialEnvelope { keyId: string; encryptedKey: string; nonce: string; ciphertext: string; }
 export interface PortalWebLoginResponse {
-  status: 'AUTHENTICATED' | 'FOLLOW_UP_FAILED' | 'REJECTED' | 'INDETERMINATE' | 'AUTHENTICATION_INDETERMINATE' | 'SESSION_COMMIT_PENDING' | 'UNKNOWN';
-  authenticated: boolean; outcomeIndeterminate: boolean; nasAuthenticated: boolean; sessionCommitPending: boolean; message: string;
+  status: 'AUTHENTICATED' | 'FOLLOW_UP_FAILED' | 'REJECTED' | 'INDETERMINATE' | 'AUTHENTICATION_INDETERMINATE' | 'SESSION_COMMIT_FAILED' | 'UNKNOWN';
+  authenticated: boolean; outcomeIndeterminate: boolean; nasAuthenticated: boolean; sessionCommitFailed: boolean; message: string;
   terminalIp: string | null; username: string | null; authenticatedAt: string | null;
   affAckAuthStatus: 'NOT_REQUIRED' | 'HANDED_OFF' | 'PRE_HANDOFF_FAILED' | 'UNKNOWN';
   radiusAccessStatus: 'NOT_OBSERVED'; accountingStatus: 'NOT_OBSERVED';
