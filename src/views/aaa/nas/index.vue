@@ -44,12 +44,10 @@
         <el-divider content-position="left">独立 MAC-Trigger 配置档案引用</el-divider>
         <el-form-item label="绑定 MAC-Trigger 档案"><el-switch v-model="macTriggerProfileEnabled" /></el-form-item>
         <template v-if="macTriggerProfileEnabled">
-          <el-form-item label="Vendor Profile ID"><el-input v-model="portalProfiles.vendorProfileId" maxlength="64" /></el-form-item>
-          <el-form-item label="Vendor Profile 版本"><el-input v-model="portalProfiles.vendorProfileVersion" maxlength="64" /></el-form-item>
-          <el-form-item label="Client Message ID"><el-input v-model="portalProfiles.clientMessageProfileId" maxlength="64" /></el-form-item>
-          <el-form-item label="Client Message 版本"><el-input v-model="portalProfiles.clientMessageProfileVersion" maxlength="64" /></el-form-item>
-          <el-form-item label="MAC Trigger ID"><el-input v-model="portalProfiles.macTriggerProfileId" maxlength="64" /></el-form-item>
-          <el-form-item label="MAC Trigger 版本"><el-input v-model="portalProfiles.macTriggerProfileVersion" maxlength="64" /></el-form-item>
+          <el-form-item label="Vendor Profile ID"><el-input v-model="macTriggerProfile.vendorProfileId" maxlength="64" /></el-form-item>
+          <el-form-item label="Vendor Profile 版本"><el-input v-model="macTriggerProfile.vendorProfileVersion" maxlength="64" /></el-form-item>
+                              <el-form-item label="MAC Trigger ID"><el-input v-model="macTriggerProfile.macTriggerProfileId" maxlength="64" /></el-form-item>
+          <el-form-item label="MAC Trigger 版本"><el-input v-model="macTriggerProfile.macTriggerProfileVersion" maxlength="64" /></el-form-item>
         </template>
         <el-divider content-position="left">RADIUS 来源地址</el-divider>
         <div v-for="(addr, index) in form.addresses" :key="index" class="flex gap-2 w-full mb-2">
@@ -144,8 +142,8 @@ const addressForm = ref<NasAddress[]>([]);
 const formRef = ref();
 const initialForm = (): NasDeviceCreate => ({ identity: '', displayName: '', vendorId: '', modelId: '', accountingInterimIntervalMinutes: 5, requireAccessMessageAuthenticator: true, addresses: [{ endpointName: 'access', ipAddress: '', enabled: true }] });
 const form = reactive<NasDeviceCreate>(initialForm());
-const portalProfilesEnabled = ref(false);
-const portalProfiles = reactive({ vendorProfileId: '', vendorProfileVersion: '', clientMessageProfileId: '', clientMessageProfileVersion: '', macTriggerMessageProfileId: '', macTriggerMessageProfileVersion: '' });
+const macTriggerProfileEnabled = ref(false);
+const macTriggerProfile = reactive({ vendorProfileId: '', vendorProfileVersion: '', macTriggerProfileId: '', macTriggerProfileVersion: '' });
 const rules = { identity: [{ required: true, message: '请输入 NAS Identity', trigger: 'blur' }], displayName: [{ required: true, message: '请输入名称', trigger: 'blur' }], vendorId: [{ required: true, message: '请输入 IANA Vendor ID', trigger: 'blur' }] };
 function addressKey(value: number[] | string) { return typeof value === 'string' ? value : value.join('.'); }
 function formatAddress(value: number[] | string) {
@@ -163,7 +161,7 @@ async function getList() {
   try { const res = await listNasDevices(); rows.value = res.data ?? []; }
   finally { loading.value = false; }
 }
-function openCreate() { Object.assign(form, initialForm()); portalProfilesEnabled.value = false; Object.assign(portalProfiles, { vendorProfileId: '', vendorProfileVersion: '', clientMessageProfileId: '', clientMessageProfileVersion: '', macTriggerMessageProfileId: '', macTriggerMessageProfileVersion: '' }); createVisible.value = true; }
+function openCreate() { Object.assign(form, initialForm()); macTriggerProfileEnabled.value = false; Object.assign(macTriggerProfile, { vendorProfileId: '', vendorProfileVersion: '', macTriggerProfileId: '', macTriggerProfileVersion: '' }); createVisible.value = true; }
 function addAddress() { form.addresses.push({ endpointName: 'access', ipAddress: '', enabled: true }); }
 function removeAddress(index: number) { if (form.addresses.length > 1) form.addresses.splice(index, 1); }
 async function submitCreate() {
@@ -172,10 +170,10 @@ async function submitCreate() {
   if (!/^[0-9]{1,10}$/.test(form.vendorId)) { ElMessage.warning('Vendor ID 必须是 1..10 位十进制数字'); return; }
   saving.value = true;
   try {
-    const profileValues = Object.values(portalProfiles);
-    if (portalProfilesEnabled.value && profileValues.slice(0, 4).some(value => !value.trim())) { ElMessage.warning('Portal 档案的 Vendor Profile 和 Client Message Profile ID/版本均为必填'); return; }
-    if (portalProfilesEnabled.value && Boolean(portalProfiles.macTriggerMessageProfileId) !== Boolean(portalProfiles.macTriggerMessageProfileVersion)) { ElMessage.warning('MAC Trigger Profile ID 和版本必须同时填写'); return; }
-    await createNasDevice({ ...form, addresses: form.addresses.map(item => ({ ...item })), portalProfiles: portalProfilesEnabled.value ? { ...portalProfiles } : undefined }); ElMessage.success('NAS 已创建'); createVisible.value = false; await getList(); }
+    const profileValues = Object.values(macTriggerProfile);
+    if (macTriggerProfileEnabled.value && profileValues.slice(0, 4).some(value => !value.trim())) { ElMessage.warning('Portal 档案的 Vendor Profile 和 Client Message Profile ID/版本均为必填'); return; }
+    if (macTriggerProfileEnabled.value && Boolean(macTriggerProfile.macTriggerProfileId) !== Boolean(macTriggerProfile.macTriggerProfileVersion)) { ElMessage.warning('MAC Trigger Profile ID 和版本必须同时填写'); return; }
+    await createNasDevice({ ...form, addresses: form.addresses.map(item => ({ ...item })), macTriggerProfile: macTriggerProfileEnabled.value ? { ...macTriggerProfile } : undefined }); ElMessage.success('NAS 已创建'); createVisible.value = false; await getList(); }
   finally { saving.value = false; }
 }
 function openCoaProfile(row: NasDevice) {
