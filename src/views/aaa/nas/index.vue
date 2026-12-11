@@ -46,7 +46,7 @@
         <template v-if="macTriggerProfileEnabled">
           <el-form-item label="Vendor Profile ID"><el-input v-model="macTriggerProfile.vendorProfileId" maxlength="64" /></el-form-item>
           <el-form-item label="Vendor Profile 版本"><el-input v-model="macTriggerProfile.vendorProfileVersion" maxlength="64" /></el-form-item>
-                              <el-form-item label="MAC Trigger ID"><el-input v-model="macTriggerProfile.macTriggerProfileId" maxlength="64" /></el-form-item>
+                            <el-form-item label="MAC Trigger ID"><el-input v-model="macTriggerProfile.macTriggerProfileId" maxlength="64" /></el-form-item>
           <el-form-item label="MAC Trigger 版本"><el-input v-model="macTriggerProfile.macTriggerProfileVersion" maxlength="64" /></el-form-item>
         </template>
         <el-divider content-position="left">RADIUS 来源地址</el-divider>
@@ -171,8 +171,7 @@ async function submitCreate() {
   saving.value = true;
   try {
     const profileValues = Object.values(macTriggerProfile);
-    if (macTriggerProfileEnabled.value && profileValues.slice(0, 4).some(value => !value.trim())) { ElMessage.warning('Portal 档案的 Vendor Profile 和 Client Message Profile ID/版本均为必填'); return; }
-    if (macTriggerProfileEnabled.value && Boolean(macTriggerProfile.macTriggerProfileId) !== Boolean(macTriggerProfile.macTriggerProfileVersion)) { ElMessage.warning('MAC Trigger Profile ID 和版本必须同时填写'); return; }
+    if (macTriggerProfileEnabled.value && profileValues.some(value => !value.trim())) { ElMessage.warning('MAC-Trigger wire/message profile ID 和版本均为必填'); return; }
     await createNasDevice({ ...form, addresses: form.addresses.map(item => ({ ...item })), macTriggerProfile: macTriggerProfileEnabled.value ? { ...macTriggerProfile } : undefined }); ElMessage.success('NAS 已创建'); createVisible.value = false; await getList(); }
   finally { saving.value = false; }
 }
