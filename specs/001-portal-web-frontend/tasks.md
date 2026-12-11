@@ -105,3 +105,8 @@
 - [x] NAS 管理列表显示 Portal V1/V2；仅停用 NAS 显示版本修改入口，保存携带 expectedConfigVersion 并刷新列表。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
 - [x] NAS 管理页面增加 Portal Client Secret 一次性生成入口；只对停用 NAS 开放，明文仅在生成响应中一次性显示，使用既有权限和 request 客户端。
+
+### 2026-12-11 Portal Client wire-version runtime contract confirmation
+
+- [x] 前端继续使用既有 portalVer: 1 | 2 和停用 NAS 修改接口；V1 无需 Portal Client Secret，V2 必须在启用前配置 Secret。后端现已按 portalVer 选择 wire codec，前端不参与协议编解码或 Authenticator。
+- [x] 本轮后端未改变 NAS portalVer/Secret 管理 API、DTO、权限或请求响应字段；前端 API helper 无需新增接口，仅同步契约语义文档。
