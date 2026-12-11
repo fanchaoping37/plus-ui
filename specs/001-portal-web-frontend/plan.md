@@ -132,3 +132,4 @@ location ^~ /portal/web/ {
 - PUT /aaa/nas/{nasDeviceId}/portal-version body: { expectedConfigVersion, portalVer }；页面通过既有 request 客户端调用，不创建新 HTTP client。
 - NAS 列表显示 V1/V2；仅 DISABLED 行显示可操作版本按钮；保存后重新加载列表以获取递增后的 configVersion。
 - 当前管理页面已静态同步；未运行 pnpm、lint、类型检查、测试、构建或 API 联调。
+- Portal Client V2 Secret 管理通过既有 NAS Secret 管理权限和 /aaa/nas/{id}/secrets/portal-client/generate API；前端仅显示一次生成结果，不读取或缓存 Secret 明文。
