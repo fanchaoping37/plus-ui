@@ -284,6 +284,10 @@ export const changeNasCoaCapabilityProfile = (
 });
 export const generateNasRadiusSecret = (id: number) =>
   request({ url: `${aaa}/nas/${id}/secrets/radius/generate`, method: 'post' });
+export const generateNasPortalClientSecret = (id: number) =>
+  request({ url: `${aaa}/nas/${id}/secrets/portal-client/generate`, method: 'post' });
+export const rotateNasPortalClientSecret = (id: number, secret: string) =>
+  request({ url: `${aaa}/nas/${id}/secrets/portal-client`, method: 'put', data: { secret }, headers: { repeatSubmit: false } });
 export const rotateNasRadiusSecret = (id: number, secret: string) =>
   request({ url: `${aaa}/nas/${id}/secrets/radius`, method: 'put', data: { secret }, headers: { repeatSubmit: false } });
 
