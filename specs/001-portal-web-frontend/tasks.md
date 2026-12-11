@@ -104,3 +104,4 @@
 - [x] 增加 changeNasPortalVersion API helper，对接后端 PUT /aaa/nas/{id}/portal-version。
 - [x] NAS 管理列表显示 Portal V1/V2；仅停用 NAS 显示版本修改入口，保存携带 expectedConfigVersion 并刷新列表。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
+- [x] NAS 管理页面增加 Portal Client Secret 一次性生成入口；只对停用 NAS 开放，明文仅在生成响应中一次性显示，使用既有权限和 request 客户端。
