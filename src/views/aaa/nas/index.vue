@@ -41,15 +41,15 @@
         <el-form-item label="型号"><el-input v-model="form.modelId" maxlength="64" /></el-form-item>
         <el-form-item label="Accounting 间隔(分钟)"><el-input-number v-model="form.accountingInterimIntervalMinutes" :min="1" :max="71582788" /></el-form-item>
         <el-form-item label="强制 Message-Authenticator"><el-switch v-model="form.requireAccessMessageAuthenticator" /></el-form-item>
-        <el-divider content-position="left">Portal / MAC-Trigger 配置档案引用</el-divider>
-        <el-form-item label="绑定 Portal 档案"><el-switch v-model="portalProfilesEnabled" /></el-form-item>
-        <template v-if="portalProfilesEnabled">
+        <el-divider content-position="left">独立 MAC-Trigger 配置档案引用</el-divider>
+        <el-form-item label="绑定 MAC-Trigger 档案"><el-switch v-model="macTriggerProfileEnabled" /></el-form-item>
+        <template v-if="macTriggerProfileEnabled">
           <el-form-item label="Vendor Profile ID"><el-input v-model="portalProfiles.vendorProfileId" maxlength="64" /></el-form-item>
           <el-form-item label="Vendor Profile 版本"><el-input v-model="portalProfiles.vendorProfileVersion" maxlength="64" /></el-form-item>
           <el-form-item label="Client Message ID"><el-input v-model="portalProfiles.clientMessageProfileId" maxlength="64" /></el-form-item>
           <el-form-item label="Client Message 版本"><el-input v-model="portalProfiles.clientMessageProfileVersion" maxlength="64" /></el-form-item>
-          <el-form-item label="MAC Trigger ID"><el-input v-model="portalProfiles.macTriggerMessageProfileId" maxlength="64" /></el-form-item>
-          <el-form-item label="MAC Trigger 版本"><el-input v-model="portalProfiles.macTriggerMessageProfileVersion" maxlength="64" /></el-form-item>
+          <el-form-item label="MAC Trigger ID"><el-input v-model="portalProfiles.macTriggerProfileId" maxlength="64" /></el-form-item>
+          <el-form-item label="MAC Trigger 版本"><el-input v-model="portalProfiles.macTriggerProfileVersion" maxlength="64" /></el-form-item>
         </template>
         <el-divider content-position="left">RADIUS 来源地址</el-divider>
         <div v-for="(addr, index) in form.addresses" :key="index" class="flex gap-2 w-full mb-2">

@@ -74,15 +74,14 @@ export interface NasDevice {
   secrets?: Array<{ protocol: string; version: number; lifecycleStatus: string }>;
   requireAccessMessageAuthenticator: boolean;
   coaCapabilityProfile?: NasCoaCapabilityProfile;
+  macTriggerProfileBinding?: NasMacTriggerProfile;
 }
 
-export interface NasPortalProfiles {
+export interface NasMacTriggerProfile {
   vendorProfileId: string;
   vendorProfileVersion: string;
-  clientMessageProfileId: string;
-  clientMessageProfileVersion: string;
-  macTriggerMessageProfileId?: string;
-  macTriggerMessageProfileVersion?: string;
+  macTriggerProfileId: string;
+  macTriggerProfileVersion: string;
 }
 export interface NasDeviceCreate {
   identity: string;
@@ -91,7 +90,7 @@ export interface NasDeviceCreate {
   modelId?: string;
   accountingInterimIntervalMinutes?: number;
   addresses: NasAddress[];
-  portalProfiles?: NasPortalProfiles;
+  macTriggerProfile?: NasMacTriggerProfile;
   requireAccessMessageAuthenticator: boolean;
 }
 
