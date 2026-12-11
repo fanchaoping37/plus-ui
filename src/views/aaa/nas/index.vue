@@ -44,8 +44,8 @@
         <el-divider content-position="left">独立 MAC-Trigger 配置档案引用</el-divider>
         <el-form-item label="绑定 MAC-Trigger 档案"><el-switch v-model="macTriggerProfileEnabled" /></el-form-item>
         <template v-if="macTriggerProfileEnabled">
-          <el-form-item label="Vendor Profile ID"><el-input v-model="macTriggerProfile.vendorProfileId" maxlength="64" /></el-form-item>
-          <el-form-item label="Vendor Profile 版本"><el-input v-model="macTriggerProfile.vendorProfileVersion" maxlength="64" /></el-form-item>
+          <el-form-item label="MAC-Trigger Wire Profile ID"><el-input v-model="macTriggerProfile.vendorProfileId" maxlength="64" /></el-form-item>
+          <el-form-item label="MAC-Trigger Wire Profile 版本"><el-input v-model="macTriggerProfile.vendorProfileVersion" maxlength="64" /></el-form-item>
                             <el-form-item label="MAC Trigger ID"><el-input v-model="macTriggerProfile.macTriggerProfileId" maxlength="64" /></el-form-item>
           <el-form-item label="MAC Trigger 版本"><el-input v-model="macTriggerProfile.macTriggerProfileVersion" maxlength="64" /></el-form-item>
         </template>
