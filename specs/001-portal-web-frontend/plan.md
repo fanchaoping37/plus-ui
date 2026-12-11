@@ -124,3 +124,11 @@ location ^~ /portal/web/ {
 - 管理端 Portal Profile/Session/Link 页面必须使用 plus-ui 已有 `@/utils/request`、类型文件约定、Vue Router/Pinia/权限守卫、Element Plus、分页、字典、hooks 和本地 `gen/*.ftl` 生成骨架；不得创建第二套 HTTP、Token、权限、CRUD、表格、弹窗或分页基础设施。
 - 终端 Portal Web 是匿名公开入口，继续使用独立 fetch（credentials=omit、cache=no-store）与独立匿名路由，不得改为携带管理端 Token 的 request 客户端。
 - WebCrypto、Ticket 和 UNKNOWN 防重提交属于 Portal 领域逻辑；通用框架不替代后端 Ticket 原子消费、Portal Logout Journal 或 NAS ACK 事实。
+
+
+## 2026-12-11 NAS Portal wire version 管理页面
+
+- NAS 管理 API 的 NasDevice 类型包含 portalVer: 1 | 2；创建接口可传 portalVer（默认 1）。
+- PUT /aaa/nas/{nasDeviceId}/portal-version body: { expectedConfigVersion, portalVer }；页面通过既有 request 客户端调用，不创建新 HTTP client。
+- NAS 列表显示 V1/V2；仅 DISABLED 行显示可操作版本按钮；保存后重新加载列表以获取递增后的 configVersion。
+- 当前管理页面已静态同步；未运行 pnpm、lint、类型检查、测试、构建或 API 联调。
