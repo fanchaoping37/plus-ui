@@ -96,3 +96,11 @@
 - [x] Bootstrap/Login 的 index 统一只从 URL path 读取；Bootstrap 不发送 JSON body，Login JSON 仅包含 visitTicket 与 credentials envelope。
 - [x] src/api/portal/web.ts 已删除 Bootstrap/Login 请求体中的 index；后端 Gateway/Application 登录方法统一只接收一个 index。
 - 本轮仅静态源码与契约同步；未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
+
+
+### 2026-12-11 NAS Portal wire version 管理契约同步
+
+- [x] NasDevice/NasDeviceCreate API 类型增加 portalVer。
+- [x] 增加 changeNasPortalVersion API helper，对接后端 PUT /aaa/nas/{id}/portal-version。
+- [x] NAS 管理列表显示 Portal V1/V2；仅停用 NAS 显示版本修改入口，保存携带 expectedConfigVersion 并刷新列表。
+- 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
