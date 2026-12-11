@@ -104,3 +104,11 @@
 - 登录成功后重新 Bootstrap，获取绑定当前 Portal Session 的 Logout Ticket，再切换 ONLINE 视图。
 - 下线点击调用 `POST /portal/web/{index}/logout`；只有后端确认的 Logout 结果才显示成功，UNKNOWN 不自动重发。
 - 个人资料只展示后端明确返回的字段；当前不展示未建立可信映射的姓名、手机号、套餐或 RADIUS 计费状态。
+
+
+## 2026-12-11 NAS Portal wire version 管理契约
+
+- NAS 管理列表/详情必须显示 portalVer（1 或 2）。
+- 仅 NAS 状态为 DISABLED 时允许管理员修改 portalVer；修改请求携带 expectedConfigVersion，冲突时提示刷新后重试。
+- V1 不要求 Portal Client Secret；V2 必须先存在当前 Portal Client Secret，后端是最终校验边界。前端不接触 Secret 明文。
+- portalVer 是 NAS Portal Client 报文 Ver，不是 portalVendor，也不是 CMCC 规范文档的 V2.0.0 版本名。
