@@ -25,7 +25,8 @@
         <el-table-column label="配置版本" prop="configVersion" width="100" />
         <el-table-column label="操作" fixed="right" width="390">
           <template #default="{ row }">
-            <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary"  :disabled="!canManageNas(row)" @click="generateSecret(row)">生成 Secret</el-button>
+            <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary" :disabled="!canManageNas(row)" @click="generateSecret(row)">生成 RADIUS Secret</el-button>
+            <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary" :disabled="!canManageNas(row) || row.status !== 'DISABLED'" @click="generatePortalClientSecret(row)">生成 Portal Secret</el-button>
             <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary"  :disabled="!canManageNas(row)" @click="openRotate(row)">轮换 Secret</el-button>
             <el-button v-hasPermi="['aaa:nas:edit']" link type="primary" :disabled="!canManageNas(row) || row.status !== 'DISABLED'" @click="openPortalVersion(row)">Portal版本</el-button>
             <el-button v-hasPermi="['aaa:nas:coa-profile:edit']" link type="primary" :disabled="!canManageNas(row)" @click="openCoaProfile(row)">CoA 能力</el-button>
@@ -97,7 +98,7 @@
       <template #footer><el-button @click="coaProfileVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="submitCoaProfile">保存能力配置</el-button></template>
     </el-dialog>
 
-    <el-dialog v-model="secretVisible" title="RADIUS Shared Secret（仅显示一次）" width="600px" :close-on-click-modal="false">
+    <el-dialog v-model="secretVisible" title="Shared Secret（仅显示一次）" width="600px" :close-on-click-modal="false">
       <el-alert title="请立即复制并安全配置到 NAS。关闭此窗口后，系统不会再次展示该明文。" type="warning" :closable="false" class="mb-3" />
       <el-input v-model="oneTimeSecret" readonly type="textarea" :rows="3" />
       <template #footer><el-button type="primary" @click="copySecret">复制 Secret</el-button><el-button @click="closeSecret">我已安全保存</el-button></template>
@@ -126,7 +127,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { changeNasCoaCapabilityProfile, changeNasMessageAuthenticator, changeNasPortalVersion, changeNasStatus, createNasDevice, generateNasRadiusSecret, listNasDevices, replaceNasAddresses, rotateNasRadiusSecret, type NasAddress, type NasCoaCapabilityProfile, type NasDevice, type NasDeviceCreate } from '@/api/aaa';
+import { changeNasCoaCapabilityProfile, changeNasMessageAuthenticator, changeNasPortalVersion, changeNasStatus, createNasDevice, generateNasPortalClientSecret, generateNasRadiusSecret, listNasDevices, replaceNasAddresses, rotateNasRadiusSecret, type NasAddress, type NasCoaCapabilityProfile, type NasDevice, type NasDeviceCreate } from '@/api/aaa';
 
 const loading = ref(false);
 const saving = ref(false);
@@ -258,6 +259,15 @@ async function toggleStatus(row: NasDevice) {
   const id = numericNasId(row);
   if (!id) { ElMessage.warning('NAS 管理响应未提供有效的 nasDeviceId，已阻止状态变更'); return; }
   await changeNasStatus(id, row.configVersion, next);
+  await getList();
+}
+async function generatePortalClientSecret(row: NasDevice) {
+  await ElMessageBox.confirm(`将为 NAS ${row.identity} 生成并立即启用 Portal Client V2 Secret，是否继续？`, '生成 Portal Secret');
+  const id = numericNasId(row);
+  if (!id || row.status !== 'DISABLED') { ElMessage.warning('请先停用 NAS，再配置 Portal Client Secret'); return; }
+  const res = await generateNasPortalClientSecret(id);
+  oneTimeSecret.value = res.data?.secret ?? '';
+  secretVisible.value = true;
   await getList();
 }
 async function generateSecret(row: NasDevice) {
