@@ -21,11 +21,13 @@
         <el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="row.status === 'ENABLED' ? 'success' : 'info'">{{ row.status }}</el-tag></template></el-table-column>
         <el-table-column label="Message-Authenticator" width="170"><template #default="{ row }"><el-tag :type="row.requireAccessMessageAuthenticator ? 'success' : 'warning'">{{ row.requireAccessMessageAuthenticator ? '强制校验' : '未强制' }}</el-tag></template></el-table-column>
         <el-table-column label="CoA 能力" width="120"><template #default="{ row }"><el-tag :type="row.coaCapabilityProfile?.enabled ? 'success' : 'info'">{{ row.coaCapabilityProfile?.enabled ? '已启用' : '关闭' }}</el-tag></template></el-table-column>
+        <el-table-column label="Portal版本" width="100"><template #default="{ row }">V{{ row.portalVer }}</template></el-table-column>
         <el-table-column label="配置版本" prop="configVersion" width="100" />
         <el-table-column label="操作" fixed="right" width="390">
           <template #default="{ row }">
             <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary"  :disabled="!canManageNas(row)" @click="generateSecret(row)">生成 Secret</el-button>
             <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary"  :disabled="!canManageNas(row)" @click="openRotate(row)">轮换 Secret</el-button>
+            <el-button v-hasPermi="['aaa:nas:edit']" link type="primary" :disabled="!canManageNas(row) || row.status !== 'DISABLED'" @click="openPortalVersion(row)">Portal版本</el-button>
             <el-button v-hasPermi="['aaa:nas:coa-profile:edit']" link type="primary" :disabled="!canManageNas(row)" @click="openCoaProfile(row)">CoA 能力</el-button>
             <el-button v-hasPermi="['aaa:nas:edit']" link type="warning"  :disabled="!canManageNas(row)" @click="toggleStatus(row)">{{ row.status === 'ENABLED' ? '停用' : '启用' }}</el-button>
           </template>
@@ -59,6 +61,19 @@
         <el-button plain type="primary" icon="Plus" @click="addAddress">添加地址</el-button>
       </el-form>
       <template #footer><el-button @click="createVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="submitCreate">创建 NAS</el-button></template>
+    </el-dialog>
+
+    <el-dialog v-model="portalVersionVisible" title="NAS Portal Client 协议版本" width="480px" destroy-on-close>
+      <el-alert title="仅允许停用状态修改。V1 不使用 Portal Client Secret；V2 必须先配置当前 Portal Client Secret。保存后配置版本递增并刷新 NAS 三级缓存。" type="warning" :closable="false" class="mb-3" />
+      <el-form label-width="130px">
+        <el-form-item label="Portal wire版本">
+          <el-select v-model="portalVersionForm" style="width: 100%">
+            <el-option label="V1.0（无 Authenticator）" :value="1" />
+            <el-option label="V2.0（MD5 Authenticator）" :value="2" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer><el-button @click="portalVersionVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="submitPortalVersion">保存版本</el-button></template>
     </el-dialog>
 
     <el-dialog v-model="coaProfileVisible" title="NAS RFC 5176 CoA 能力配置" width="680px" destroy-on-close>
@@ -111,7 +126,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { changeNasCoaCapabilityProfile, changeNasMessageAuthenticator, changeNasStatus, createNasDevice, generateNasRadiusSecret, listNasDevices, replaceNasAddresses, rotateNasRadiusSecret, type NasAddress, type NasCoaCapabilityProfile, type NasDevice, type NasDeviceCreate } from '@/api/aaa';
+import { changeNasCoaCapabilityProfile, changeNasMessageAuthenticator, changeNasPortalVersion, changeNasStatus, createNasDevice, generateNasRadiusSecret, listNasDevices, replaceNasAddresses, rotateNasRadiusSecret, type NasAddress, type NasCoaCapabilityProfile, type NasDevice, type NasDeviceCreate } from '@/api/aaa';
 
 const loading = ref(false);
 const saving = ref(false);
@@ -123,6 +138,8 @@ const secretVisible = ref(false);
 const rotateVisible = ref(false);
 const addressVisible = ref(false);
 const coaProfileVisible = ref(false);
+const portalVersionVisible = ref(false);
+const portalVersionForm = ref<1 | 2>(1);
 const activeNas = ref<NasDevice>();
 const coaProfileForm = reactive<NasCoaCapabilityProfile>({
   profileVersion: 2,
@@ -174,6 +191,23 @@ async function submitCreate() {
     if (macTriggerProfileEnabled.value && profileValues.some(value => !value.trim())) { ElMessage.warning('MAC-Trigger wire/message profile ID 和版本均为必填'); return; }
     await createNasDevice({ ...form, addresses: form.addresses.map(item => ({ ...item })), macTriggerProfile: macTriggerProfileEnabled.value ? { ...macTriggerProfile } : undefined }); ElMessage.success('NAS 已创建'); createVisible.value = false; await getList(); }
   finally { saving.value = false; }
+}
+function openPortalVersion(row: NasDevice) {
+  activeNas.value = row;
+  portalVersionForm.value = row.portalVer;
+  portalVersionVisible.value = true;
+}
+async function submitPortalVersion() {
+  if (!activeNas.value) return;
+  const id = numericNasId(activeNas.value);
+  if (!id || activeNas.value.status !== 'DISABLED') return ElMessage.warning('只有停用状态的 NAS 可以修改 Portal 版本');
+  saving.value = true;
+  try {
+    await changeNasPortalVersion(id, activeNas.value.configVersion, portalVersionForm.value);
+    portalVersionVisible.value = false;
+    await getList();
+    ElMessage.success('NAS Portal 协议版本已更新');
+  } finally { saving.value = false; }
 }
 function openCoaProfile(row: NasDevice) {
   activeNas.value = row;
