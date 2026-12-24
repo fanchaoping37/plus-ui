@@ -241,7 +241,7 @@ export const listNasDevices = (): AxiosPromise<NasDevice[]> =>
   request({ url: `${aaa}/nas`, method: 'get' });
 export const getNasDevice = (nasDeviceId: number): AxiosPromise<NasDevice> =>
   request({ url: `${aaa}/nas/${nasDeviceId}`, method: 'get' });
-export const createNasDevice = (data: NasDeviceCreate): AxiosPromise<NasDevice> =>
+export const createNasDevice = (data: NasDeviceCreate): AxiosPromise<void> =>
   request({ url: `${aaa}/nas`, method: 'post', data });
 export const changeNasStatus = (id: number, expectedConfigVersion: number, status: NasStatus) =>
   request({ url: `${aaa}/nas/${id}/status`, method: 'put', data: { expectedConfigVersion, status } });
