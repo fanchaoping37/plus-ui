@@ -39,7 +39,7 @@ export const getPortalBaseUrl = (): AxiosPromise<string> =>
 export const updatePortalBaseUrl = (baseUrl: string) =>
   request({ url: `${root}/settings/base-url`, method: 'put', data: { baseUrl } });
 
-export const createPortalNasIndex = (nasDeviceId: number, data: PortalNasIndexForm) =>
+export const createPortalNasIndex = (nasDeviceId: number, data: Pick<PortalNasIndexForm, 'authMode' | 'timeoutMillis'>) =>
   request({ url: `${root}/${nasDeviceId}/indexes`, method: 'post', data });
 
 export const updatePortalNasIndex = (nasDeviceId: number, publicIndex: string, data: PortalNasIndexForm) =>

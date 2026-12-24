@@ -184,7 +184,7 @@ import { onMounted, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
 import {
-  createPortalNasIndex, deletePortalNasIndex, generatePortalNasSecret, listPortalNas,
+  createPortalNasIndex, deletePortalNasIndex, generatePortalNasSecret, getPortalBaseUrl, listPortalNas,
   rotatePortalNasSecret, updatePortalBaseUrl, updatePortalNasDestinationIp,
   updatePortalNasIndex, updatePortalNasProtocolVersion,
   type PortalNasDevice, type PortalNasIndex, type PortalNasIndexForm
@@ -210,17 +210,12 @@ const indexForm = ref<PortalNasIndexForm>({ authMode: 'PAP', timeoutMillis: 5000
 async function loadData() {
   loading.value = true;
   try {
-    const [nasResult, baseUrlResult] = await Promise.all([listPortalNas(), getBaseUrlSafe()]);
+    const [nasResult, baseUrlResult] = await Promise.all([listPortalNas(), getPortalBaseUrl()]);
     rows.value = nasResult.data ?? [];
-    baseUrl.value = baseUrlResult;
+    baseUrl.value = baseUrlResult.data ?? '';
   } finally {
     loading.value = false;
   }
-}
-async function getBaseUrlSafe() {
-  const { getPortalBaseUrl } = await import('@/api/portal/nas');
-  const result = await getPortalBaseUrl();
-  return result.data ?? '';
 }
 async function saveBaseUrl() {
   saving.value = true;
@@ -245,7 +240,10 @@ async function saveIndex() {
     if (editingIndex.value) {
       await updatePortalNasIndex(activeNas.value.nasDeviceId, editingIndex.value.publicIndex, indexForm.value);
     } else {
-      await createPortalNasIndex(activeNas.value.nasDeviceId, indexForm.value);
+      await createPortalNasIndex(activeNas.value.nasDeviceId, {
+        authMode: indexForm.value.authMode,
+        timeoutMillis: indexForm.value.timeoutMillis
+      });
     }
     indexVisible.value = false;
     ElMessage.success('Portal Index 配置已保存');
