@@ -89,6 +89,13 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="MAC-Trigger" width="130">
+          <template #default="{ row }">
+            <el-tag :type="row.macTriggerProfileBinding ? 'success' : 'info'">
+              {{ row.macTriggerProfileBinding ? '已绑定' : '未绑定' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="Portal 协议" width="110">
           <template #default="{ row }">V{{ row.portalVer }}</template>
         </el-table-column>
@@ -100,6 +107,7 @@
         <el-table-column label="操作" fixed="right" width="300">
           <template #default="{ row }">
             <el-button v-hasPermi="['portal:nas:device:edit']" link type="primary" @click="openAddressDialog(row)">目标 IP</el-button>
+            <el-button v-hasPermi="['portal:nas:device:edit']" link type="primary" :disabled="row.status !== 'DISABLED'" @click="openMacTriggerDialog(row)">MAC-Trigger</el-button>
             <el-button v-hasPermi="['portal:nas:device:edit']" link type="primary" :disabled="row.status !== 'DISABLED'" @click="openVersionDialog(row)">协议版本</el-button>
             <el-button v-hasPermi="['portal:nas:secret:rotate']" link type="primary" :disabled="row.status !== 'DISABLED'" @click="generateSecret(row)">生成 Secret</el-button>
             <el-button v-hasPermi="['portal:nas:secret:rotate']" link type="primary" :disabled="row.status !== 'DISABLED' || !row.portalSecretConfigured" @click="openRotateDialog(row)">轮换</el-button>
@@ -140,6 +148,25 @@
       <template #footer>
         <el-button @click="addressVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="saveAddress">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="macTriggerVisible" title="Portal MAC-Trigger Profile 绑定" width="620px" destroy-on-close>
+      <el-alert title="MAC-Trigger 使用已发布的 Wire Profile 和 Message Profile；修改前必须停用 NAS。" type="info" :closable="false" class="mb-3" />
+      <el-form label-width="190px">
+        <el-form-item label="启用 MAC-Trigger">
+          <el-switch v-model="macTriggerForm.enabled" />
+        </el-form-item>
+        <template v-if="macTriggerForm.enabled">
+          <el-form-item label="Wire Profile ID"><el-input v-model="macTriggerForm.vendorProfileId" maxlength="64" /></el-form-item>
+          <el-form-item label="Wire Profile 版本"><el-input v-model="macTriggerForm.vendorProfileVersion" maxlength="64" /></el-form-item>
+          <el-form-item label="Message Profile ID"><el-input v-model="macTriggerForm.macTriggerProfileId" maxlength="64" /></el-form-item>
+          <el-form-item label="Message Profile 版本"><el-input v-model="macTriggerForm.macTriggerProfileVersion" maxlength="64" /></el-form-item>
+        </template>
+      </el-form>
+      <template #footer>
+        <el-button @click="macTriggerVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="saveMacTrigger">保存</el-button>
       </template>
     </el-dialog>
 
@@ -185,9 +212,10 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
 import {
   createPortalNasIndex, deletePortalNasIndex, generatePortalNasSecret, getPortalBaseUrl, listPortalNas,
+  updatePortalNasMacTriggerProfile,
   rotatePortalNasSecret, updatePortalBaseUrl, updatePortalNasDestinationIp,
   updatePortalNasIndex, updatePortalNasProtocolVersion,
-  type PortalNasDevice, type PortalNasIndex, type PortalNasIndexForm
+  type PortalNasDevice, type PortalNasIndex, type PortalNasIndexForm, type PortalMacTriggerProfileForm
 } from '@/api/portal/nas';
 
 const loading = ref(false);
@@ -197,6 +225,7 @@ const baseUrl = ref('');
 const indexVisible = ref(false);
 const addressVisible = ref(false);
 const versionVisible = ref(false);
+const macTriggerVisible = ref(false);
 const secretVisible = ref(false);
 const rotateVisible = ref(false);
 const activeNas = ref<PortalNasDevice>();
@@ -206,6 +235,10 @@ const versionForm = ref<1 | 2>(1);
 const oneTimeSecret = ref('');
 const rotateSecretValue = ref('');
 const indexForm = ref<PortalNasIndexForm>({ authMode: 'PAP', timeoutMillis: 5000, enabled: true });
+const macTriggerForm = ref<PortalMacTriggerProfileForm>({
+  enabled: false, vendorProfileId: '', vendorProfileVersion: '',
+  macTriggerProfileId: '', macTriggerProfileVersion: ''
+});
 
 async function loadData() {
   loading.value = true;
@@ -272,6 +305,28 @@ async function saveAddress() {
     await updatePortalNasDestinationIp(activeNas.value.nasDeviceId, activeNas.value.configVersion, addressForm.value.trim());
     addressVisible.value = false;
     ElMessage.success('Portal NAS 目标 IP 已更新');
+    await loadData();
+  } finally { saving.value = false; }
+}
+function openMacTriggerDialog(device: PortalNasDevice) {
+  activeNas.value = device;
+  const binding = device.macTriggerProfileBinding;
+  macTriggerForm.value = binding
+    ? { enabled: true, ...binding }
+    : { enabled: false, vendorProfileId: '', vendorProfileVersion: '', macTriggerProfileId: '', macTriggerProfileVersion: '' };
+  macTriggerVisible.value = true;
+}
+async function saveMacTrigger() {
+  if (!activeNas.value) return;
+  if (macTriggerForm.value.enabled && Object.entries(macTriggerForm.value)
+    .filter(([key]) => key !== 'enabled').some(([, value]) => !String(value).trim())) {
+    return ElMessage.warning('启用 MAC-Trigger 时必须填写全部 Profile ID 和版本');
+  }
+  saving.value = true;
+  try {
+    await updatePortalNasMacTriggerProfile(activeNas.value.nasDeviceId, activeNas.value.configVersion, macTriggerForm.value);
+    macTriggerVisible.value = false;
+    ElMessage.success('MAC-Trigger Profile 绑定已更新');
     await loadData();
   } finally { saving.value = false; }
 }
