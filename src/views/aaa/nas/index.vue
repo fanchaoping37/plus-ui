@@ -15,20 +15,17 @@
         <el-table-column label="型号" prop="modelId" width="130" />
         <el-table-column label="来源地址" min-width="220">
           <template #default="{ row }">
-            <el-tag v-for="addr in row.addresses" :key="addr.endpointName + ':' + addressKey(addr.address)" class="mr-1 mb-1" size="small">{{ addr.endpointName }} · {{ formatAddress(addr.address) }}</el-tag>
+            <el-tag v-for="addr in radiusAddresses(row)" :key="addr.endpointName + ':' + addressKey(addr.address)" class="mr-1 mb-1" size="small">{{ addr.endpointName }} · {{ formatAddress(addr.address) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="row.status === 'ENABLED' ? 'success' : 'info'">{{ row.status }}</el-tag></template></el-table-column>
         <el-table-column label="Message-Authenticator" width="170"><template #default="{ row }"><el-tag :type="row.requireAccessMessageAuthenticator ? 'success' : 'warning'">{{ row.requireAccessMessageAuthenticator ? '强制校验' : '未强制' }}</el-tag></template></el-table-column>
         <el-table-column label="CoA 能力" width="120"><template #default="{ row }"><el-tag :type="row.coaCapabilityProfile?.enabled ? 'success' : 'info'">{{ row.coaCapabilityProfile?.enabled ? '已启用' : '关闭' }}</el-tag></template></el-table-column>
-        <el-table-column label="Portal版本" width="100"><template #default="{ row }">V{{ row.portalVer }}</template></el-table-column>
         <el-table-column label="配置版本" prop="configVersion" width="100" />
         <el-table-column label="操作" fixed="right" width="390">
           <template #default="{ row }">
             <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary" :disabled="!canManageNas(row)" @click="generateSecret(row)">生成 RADIUS Secret</el-button>
-            <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary" :disabled="!canManageNas(row) || row.status !== 'DISABLED'" @click="generatePortalClientSecret(row)">生成 Portal Secret</el-button>
             <el-button v-hasPermi="['aaa:nas:secret:rotate']" link type="primary"  :disabled="!canManageNas(row)" @click="openRotate(row)">轮换 Secret</el-button>
-            <el-button v-hasPermi="['aaa:nas:edit']" link type="primary" :disabled="!canManageNas(row) || row.status !== 'DISABLED'" @click="openPortalVersion(row)">Portal版本</el-button>
             <el-button v-hasPermi="['aaa:nas:coa-profile:edit']" link type="primary" :disabled="!canManageNas(row)" @click="openCoaProfile(row)">CoA 能力</el-button>
             <el-button v-hasPermi="['aaa:nas:edit']" link type="warning"  :disabled="!canManageNas(row)" @click="toggleStatus(row)">{{ row.status === 'ENABLED' ? '停用' : '启用' }}</el-button>
           </template>
@@ -62,19 +59,6 @@
         <el-button plain type="primary" icon="Plus" @click="addAddress">添加地址</el-button>
       </el-form>
       <template #footer><el-button @click="createVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="submitCreate">创建 NAS</el-button></template>
-    </el-dialog>
-
-    <el-dialog v-model="portalVersionVisible" title="NAS Portal Client 协议版本" width="480px" destroy-on-close>
-      <el-alert title="仅允许停用状态修改。V1 不使用 Portal Client Secret；V2 必须先配置当前 Portal Client Secret。保存后配置版本递增并刷新 NAS 三级缓存。" type="warning" :closable="false" class="mb-3" />
-      <el-form label-width="130px">
-        <el-form-item label="Portal wire版本">
-          <el-select v-model="portalVersionForm" style="width: 100%">
-            <el-option label="V1.0（无 Authenticator）" :value="1" />
-            <el-option label="V2.0（MD5 Authenticator）" :value="2" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer><el-button @click="portalVersionVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="submitPortalVersion">保存版本</el-button></template>
     </el-dialog>
 
     <el-dialog v-model="coaProfileVisible" title="NAS RFC 5176 CoA 能力配置" width="680px" destroy-on-close>
@@ -127,7 +111,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { changeNasCoaCapabilityProfile, changeNasMessageAuthenticator, changeNasPortalVersion, changeNasStatus, createNasDevice, generateNasPortalClientSecret, generateNasRadiusSecret, listNasDevices, replaceNasAddresses, rotateNasRadiusSecret, type NasAddress, type NasCoaCapabilityProfile, type NasDevice, type NasDeviceCreate } from '@/api/aaa';
+import { changeNasCoaCapabilityProfile, changeNasMessageAuthenticator, changeNasStatus, createNasDevice, generateNasRadiusSecret, listNasDevices, replaceNasAddresses, rotateNasRadiusSecret, type NasAddress, type NasCoaCapabilityProfile, type NasDevice, type NasDeviceCreate } from '@/api/aaa';
 
 const loading = ref(false);
 const saving = ref(false);
@@ -139,8 +123,6 @@ const secretVisible = ref(false);
 const rotateVisible = ref(false);
 const addressVisible = ref(false);
 const coaProfileVisible = ref(false);
-const portalVersionVisible = ref(false);
-const portalVersionForm = ref<1 | 2>(1);
 const activeNas = ref<NasDevice>();
 const coaProfileForm = reactive<NasCoaCapabilityProfile>({
   profileVersion: 2,
@@ -163,6 +145,8 @@ const form = reactive<NasDeviceCreate>(initialForm());
 const macTriggerProfileEnabled = ref(false);
 const macTriggerProfile = reactive({ vendorProfileId: '', vendorProfileVersion: '', macTriggerProfileId: '', macTriggerProfileVersion: '' });
 const rules = { identity: [{ required: true, message: '请输入 NAS Identity', trigger: 'blur' }], displayName: [{ required: true, message: '请输入名称', trigger: 'blur' }], vendorId: [{ required: true, message: '请输入 IANA Vendor ID', trigger: 'blur' }] };
+function isPortalEndpoint(endpointName: string) { return endpointName.startsWith('portal-'); }
+function radiusAddresses(row: NasDevice) { return row.addresses.filter(item => !isPortalEndpoint(item.endpointName)); }
 function addressKey(value: number[] | string) { return typeof value === 'string' ? value : value.join('.'); }
 function formatAddress(value: number[] | string) {
   const bytes = typeof value === 'string'
@@ -184,7 +168,7 @@ function addAddress() { form.addresses.push({ endpointName: 'access', ipAddress:
 function removeAddress(index: number) { if (form.addresses.length > 1) form.addresses.splice(index, 1); }
 async function submitCreate() {
   const valid = await formRef.value?.validate().catch(() => false);
-  if (!valid || form.addresses.some(item => !/^[a-z0-9][a-z0-9-]{0,63}$/.test(item.endpointName) || !item.ipAddress.trim())) { ElMessage.warning('Endpoint 必须使用小写字母、数字或连字符，并填写来源 IP'); return; }
+  if (!valid || form.addresses.some(item => !/^[a-z0-9][a-z0-9-]{0,63}$/.test(item.endpointName) || isPortalEndpoint(item.endpointName) || !item.ipAddress.trim())) { ElMessage.warning('Endpoint 必须使用小写字母、数字或连字符，并填写来源 IP'); return; }
   if (!/^[0-9]{1,10}$/.test(form.vendorId)) { ElMessage.warning('Vendor ID 必须是 1..10 位十进制数字'); return; }
   saving.value = true;
   try {
@@ -192,23 +176,6 @@ async function submitCreate() {
     if (macTriggerProfileEnabled.value && profileValues.some(value => !value.trim())) { ElMessage.warning('MAC-Trigger wire/message profile ID 和版本均为必填'); return; }
     await createNasDevice({ ...form, addresses: form.addresses.map(item => ({ ...item })), macTriggerProfile: macTriggerProfileEnabled.value ? { ...macTriggerProfile } : undefined }); ElMessage.success('NAS 已创建'); createVisible.value = false; await getList(); }
   finally { saving.value = false; }
-}
-function openPortalVersion(row: NasDevice) {
-  activeNas.value = row;
-  portalVersionForm.value = row.portalVer;
-  portalVersionVisible.value = true;
-}
-async function submitPortalVersion() {
-  if (!activeNas.value) return;
-  const id = numericNasId(activeNas.value);
-  if (!id || activeNas.value.status !== 'DISABLED') return ElMessage.warning('只有停用状态的 NAS 可以修改 Portal 版本');
-  saving.value = true;
-  try {
-    await changeNasPortalVersion(id, activeNas.value.configVersion, portalVersionForm.value);
-    portalVersionVisible.value = false;
-    await getList();
-    ElMessage.success('NAS Portal 协议版本已更新');
-  } finally { saving.value = false; }
 }
 function openCoaProfile(row: NasDevice) {
   activeNas.value = row;
@@ -261,15 +228,6 @@ async function toggleStatus(row: NasDevice) {
   await changeNasStatus(id, row.configVersion, next);
   await getList();
 }
-async function generatePortalClientSecret(row: NasDevice) {
-  await ElMessageBox.confirm(`将为 NAS ${row.identity} 生成并立即启用 Portal Client V2 Secret，是否继续？`, '生成 Portal Secret');
-  const id = numericNasId(row);
-  if (!id || row.status !== 'DISABLED') { ElMessage.warning('请先停用 NAS，再配置 Portal Client Secret'); return; }
-  const res = await generateNasPortalClientSecret(id);
-  oneTimeSecret.value = res.data?.secret ?? '';
-  secretVisible.value = true;
-  await getList();
-}
 async function generateSecret(row: NasDevice) {
   await ElMessageBox.confirm(`将为 NAS ${row.identity} 生成并立即启用新的 Shared Secret，是否继续？`, '生成密钥');
   const id = numericNasId(row);
@@ -281,13 +239,13 @@ async function generateSecret(row: NasDevice) {
 }
 function openAddresses(row: NasDevice) {
   activeNas.value = row;
-  addressForm.value = row.addresses.map(item => ({ endpointName: item.endpointName, ipAddress: formatAddress(item.address), enabled: item.enabled }));
+  addressForm.value = row.addresses.filter(item => !isPortalEndpoint(item.endpointName)).map(item => ({ endpointName: item.endpointName, ipAddress: formatAddress(item.address), enabled: item.enabled }));
   addressVisible.value = true;
 }
 function addExistingAddress() { addressForm.value.push({ endpointName: 'access', ipAddress: '', enabled: true }); }
 function removeExistingAddress(index: number) { if (addressForm.value.length > 1) addressForm.value.splice(index, 1); }
 async function submitAddresses() {
-  if (!activeNas.value || addressForm.value.length === 0 || addressForm.value.some(item => !/^[a-z0-9][a-z0-9-]{0,63}$/.test(item.endpointName) || !item.ipAddress.trim())) return ElMessage.warning('请填写至少一个完整来源地址');
+  if (!activeNas.value || addressForm.value.length === 0 || addressForm.value.some(item => !/^[a-z0-9][a-z0-9-]{0,63}$/.test(item.endpointName) || isPortalEndpoint(item.endpointName) || !item.ipAddress.trim())) return ElMessage.warning('请填写至少一个完整来源地址');
   const id = numericNasId(activeNas.value);
   if (!id) return ElMessage.warning('NAS 管理响应未提供有效的 nasDeviceId，已阻止地址变更');
   saving.value = true;
