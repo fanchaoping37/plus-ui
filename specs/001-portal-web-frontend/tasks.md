@@ -1,3 +1,15 @@
+## 2026-12-24 Portal NAS 管理独立化交付
+
+- [x] 新增 Portal NAS API types：`src/api/portal/nas/types.ts`。
+- [x] 新增 Portal NAS API helper：列表、系统公网基址、Index 增删改、目标 IP、协议版本、Secret 生成/轮换。
+- [x] 新增独立 `/portal/nas` 页面与 Portal 管理动态路由；展示统一 NAS 设备、Portal IP、Secret 配置状态、协议版本、Index 和完整 URL。
+- [x] Index 名称不由前端填写；新增只提交认证模式和超时；删除前明确告知编号可回收及旧 URL 可能指向其他 NAS。
+- [x] AAA NAS 页面移除 Portal wire version 和 Portal Secret 控件；地址列表与编辑表单过滤 `portal-*` endpoint。
+- [ ] 静态核对页面字段与后端 DTO、权限菜单、异常响应和重复提交行为；确认所有 NAS 地址编辑流程不会覆盖 Portal 地址。
+- [ ] 不运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
+
+---
+
 # 任务清单：Portal Web 与 Portal 管理前端
 
 > 对应 `specs/001-portal-web-frontend/spec.md` 和 `plan.md`。所有前端任务必须以后端真实 API 完成为前置条件。
@@ -100,11 +112,11 @@
 
 ### 2026-12-11 NAS Portal wire version 管理契约同步
 
-- [x] NasDevice/NasDeviceCreate API 类型增加 portalVer。
-- [x] 增加 changeNasPortalVersion API helper，对接后端 PUT /aaa/nas/{id}/portal-version。
+- [x] PortalNasDevice API 类型包含 portalVer；AAA NasDevice/NasDeviceCreate 类型不再暴露 Portal 专属配置。
+- [x] 增加 updatePortalNasProtocolVersion API helper，对接后端 PUT /portal/nas/{id}/protocol-version。
 - [x] NAS 管理列表显示 Portal V1/V2；仅停用 NAS 显示版本修改入口，保存携带 expectedConfigVersion 并刷新列表。
 - 未运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
-- [x] NAS 管理页面增加 Portal Client Secret 一次性生成入口；只对停用 NAS 开放，明文仅在生成响应中一次性显示，使用既有权限和 request 客户端。
+- [x] Portal NAS 管理页面提供 Portal Client Secret 一次性生成/轮换入口；只对停用 NAS 开放，明文仅在生成响应中一次性显示，使用 Portal 专属权限和现有 request 客户端。
 
 ### 2026-12-11 Portal Client wire-version runtime contract confirmation
 

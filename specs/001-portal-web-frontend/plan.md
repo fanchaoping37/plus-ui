@@ -1,3 +1,16 @@
+## 2026-12-24 Portal NAS 管理页面实施方案
+
+- 新增独立动态路由组 `/portal` 和 `/portal/nas`，菜单权限为 `portal:nas:list`；Portal Index、设备配置、Secret、基址分别使用 Portal 专属权限。
+- API 统一走现有 `@/utils/request`，类型集中在 `src/api/portal/nas/types.ts`，请求函数位于 `src/api/portal/nas.ts`。
+- Portal NAS 页面从后端 `GET /portal/nas` 读取统一 NAS 设备和 Portal Index；新增 Index 时只提交 authMode/timeout，publicIndex 由后端分配。
+- Portal 服务公网基址通过 `GET/PUT /portal/nas/settings/base-url` 管理；每个 Index 显示后端返回的完整 Portal URL，可复制。
+- Portal IP、Portal wire version、Portal Client Secret 分别调用 Portal NAS 管理 API；Secret 仅在生成成功响应中一次性显示。
+- AAA NAS 页面移除 Portal wire version 和 Portal Secret 管理，列表/地址编辑过滤 `portal-*` endpoint；后端 RADIUS 地址替换保留既有 Portal 地址。
+- 删除 Index 前弹出可复用编号与旧 URL 可能重新指向其他 NAS 的警告；有效 Logout Ticket 由后端拒绝删除。
+- 不新增第二套 HTTP client、权限、CRUD、表格或弹窗基础设施；不运行 pnpm、lint、类型检查、测试、构建或 API 联调。
+
+---
+
 # 技术方案：Portal Web 与 Portal 管理前端
 
 > 对应规格：`specs/001-portal-web-frontend/spec.md`
@@ -128,8 +141,8 @@ location ^~ /portal/web/ {
 
 ## 2026-12-11 NAS Portal wire version 管理页面
 
-- NAS 管理 API 的 NasDevice 类型包含 portalVer: 1 | 2；创建接口可传 portalVer（默认 1）。
-- PUT /aaa/nas/{nasDeviceId}/portal-version body: { expectedConfigVersion, portalVer }；页面通过既有 request 客户端调用，不创建新 HTTP client。
+- Portal NAS 管理 API 的 PortalNasDevice 类型包含 portalVer: 1 | 2；AAA NAS 创建默认 V1，Portal wire version 由独立 Portal NAS 页面维护。
+- PUT /portal/nas/{nasDeviceId}/protocol-version body: { expectedConfigVersion, portalVer }；页面通过既有 request 客户端调用，不创建新 HTTP client。
 - NAS 列表显示 V1/V2；仅 DISABLED 行显示可操作版本按钮；保存后重新加载列表以获取递增后的 configVersion。
 - 当前管理页面已静态同步；未运行 pnpm、lint、类型检查、测试、构建或 API 联调。
 - Portal Client V2 Secret 管理通过既有 NAS Secret 管理权限和 /aaa/nas/{id}/secrets/portal-client/generate API；前端仅显示一次生成结果，不读取或缓存 Secret 明文。

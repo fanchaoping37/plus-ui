@@ -1,3 +1,19 @@
+## 2026-12-24 Portal NAS 管理独立化与最终管理架构
+
+**最终原则：管理分离、设备统一、配置按协议归属。**
+
+- Portal 管理菜单、Controller/API、前端页面和权限独立于 AAA/RADIUS NAS 管理。
+- Portal NAS 页面只从现有统一 NAS 设备清单中选择设备，不创建第二套 NAS 设备实体。
+- Portal 专属配置包括 Portal Index、Portal Client 目标 IP、Portal Client Secret、Portal wire version、Index 认证模式/超时和系统级 Portal 服务公网基址。
+- RADIUS NAS 页面只管理 RADIUS 配置；不得显示/修改 Portal Secret、Portal wire version 或 `portal-*` 地址。RADIUS 地址替换 API 必须保留 Portal endpoint 地址。
+- 一台 NAS 可以绑定多个 Index；Index 全局唯一且只映射一个 NAS 和一个启用的 `portal-client` IP。
+- 新 Index 由后端自动分配 `indexvN`；删除后编号释放，后续创建复用最小空缺编号。前端不得填写或编辑 Index 名称。
+- Portal 公网基址为系统级配置，完整 URL 由 `baseUrl/indexvN` 动态生成，未指定端口默认 80。
+- 删除 Index 时明确提示编号可复用、旧 URL 可能指向后续分配的新 NAS；若存在有效 Logout Ticket，后端拒绝删除。
+- 页面展示 Secret 是否已配置，不读取或保存 Secret 明文；仅生成时一次性展示，轮换前要求 NAS 停用。
+
+---
+
 # 规格：终端 Portal Web 与 Portal 管理前端
 
 > Feature ID：001-portal-web-frontend  
@@ -108,7 +124,7 @@
 
 ## 2026-12-11 NAS Portal wire version 管理契约
 
-- NAS 管理列表/详情必须显示 portalVer（1 或 2）。
+- Portal NAS 管理列表/详情必须显示 portalVer（1 或 2）；该配置已从 AAA/RADIUS NAS 页面移至独立 Portal NAS 页面。
 - 仅 NAS 状态为 DISABLED 时允许管理员修改 portalVer；修改请求携带 expectedConfigVersion，冲突时提示刷新后重试。
 - V1 不要求 Portal Client Secret；V2 必须先存在当前 Portal Client Secret，后端是最终校验边界。前端不接触 Secret 明文。
 - portalVer 是 NAS Portal Client 报文 Ver，不是 portalVendor，也不是 CMCC 规范文档的 V2.0.0 版本名。
