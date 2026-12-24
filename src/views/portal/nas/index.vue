@@ -16,7 +16,7 @@
       </template>
       <el-form label-width="145px">
         <el-form-item label="Portal 服务地址">
-          <el-input v-model="baseUrl" maxlength="512" placeholder="http://portal-server-ip:80" />
+          <el-input v-model="baseUrl" maxlength="500" placeholder="http://portal-server-ip:80" />
           <div class="text-xs text-gray-500 mt-1">
             只填写协议、服务器 IP/域名和端口，不填写路径。未指定端口时默认 80；系统会自动拼接 /indexvN。
           </div>
