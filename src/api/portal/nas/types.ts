@@ -28,8 +28,9 @@ export interface PortalNasIndexForm {
 export interface PortalNasSecretGenerated {
   binding: {
     protocol: string;
-    version: number;
-    lifecycleStatus: string;
+    secretReference: string;
+    secretVersion: string;
+    lifecycleStatus: 'CURRENT';
   };
   secret: string;
 }
