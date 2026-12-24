@@ -41,14 +41,6 @@
         <el-form-item label="型号"><el-input v-model="form.modelId" maxlength="64" /></el-form-item>
         <el-form-item label="Accounting 间隔(分钟)"><el-input-number v-model="form.accountingInterimIntervalMinutes" :min="1" :max="71582788" /></el-form-item>
         <el-form-item label="强制 Message-Authenticator"><el-switch v-model="form.requireAccessMessageAuthenticator" /></el-form-item>
-        <el-divider content-position="left">独立 MAC-Trigger 配置档案引用</el-divider>
-        <el-form-item label="绑定 MAC-Trigger 档案"><el-switch v-model="macTriggerProfileEnabled" /></el-form-item>
-        <template v-if="macTriggerProfileEnabled">
-          <el-form-item label="MAC-Trigger Wire Profile ID"><el-input v-model="macTriggerProfile.vendorProfileId" maxlength="64" /></el-form-item>
-          <el-form-item label="MAC-Trigger Wire Profile 版本"><el-input v-model="macTriggerProfile.vendorProfileVersion" maxlength="64" /></el-form-item>
-                            <el-form-item label="MAC Trigger ID"><el-input v-model="macTriggerProfile.macTriggerProfileId" maxlength="64" /></el-form-item>
-          <el-form-item label="MAC Trigger 版本"><el-input v-model="macTriggerProfile.macTriggerProfileVersion" maxlength="64" /></el-form-item>
-        </template>
         <el-divider content-position="left">RADIUS 来源地址</el-divider>
         <div v-for="(addr, index) in form.addresses" :key="index" class="flex gap-2 w-full mb-2">
           <el-input v-model="addr.endpointName" placeholder="Endpoint，例如 access" />
@@ -142,8 +134,6 @@ const addressForm = ref<NasAddress[]>([]);
 const formRef = ref();
 const initialForm = (): NasDeviceCreate => ({ identity: '', displayName: '', vendorId: '', modelId: '', accountingInterimIntervalMinutes: 5, requireAccessMessageAuthenticator: true, addresses: [{ endpointName: 'access', ipAddress: '', enabled: true }] });
 const form = reactive<NasDeviceCreate>(initialForm());
-const macTriggerProfileEnabled = ref(false);
-const macTriggerProfile = reactive({ vendorProfileId: '', vendorProfileVersion: '', macTriggerProfileId: '', macTriggerProfileVersion: '' });
 const rules = { identity: [{ required: true, message: '请输入 NAS Identity', trigger: 'blur' }], displayName: [{ required: true, message: '请输入名称', trigger: 'blur' }], vendorId: [{ required: true, message: '请输入 IANA Vendor ID', trigger: 'blur' }] };
 function isPortalEndpoint(endpointName: string) { return endpointName.startsWith('portal-'); }
 function radiusAddresses(row: NasDevice) { return row.addresses.filter(item => !isPortalEndpoint(item.endpointName)); }
@@ -163,7 +153,7 @@ async function getList() {
   try { const res = await listNasDevices(); rows.value = res.data ?? []; }
   finally { loading.value = false; }
 }
-function openCreate() { Object.assign(form, initialForm()); macTriggerProfileEnabled.value = false; Object.assign(macTriggerProfile, { vendorProfileId: '', vendorProfileVersion: '', macTriggerProfileId: '', macTriggerProfileVersion: '' }); createVisible.value = true; }
+function openCreate() { Object.assign(form, initialForm()); createVisible.value = true; }
 function addAddress() { form.addresses.push({ endpointName: 'access', ipAddress: '', enabled: true }); }
 function removeAddress(index: number) { if (form.addresses.length > 1) form.addresses.splice(index, 1); }
 async function submitCreate() {
@@ -172,9 +162,7 @@ async function submitCreate() {
   if (!/^[0-9]{1,10}$/.test(form.vendorId)) { ElMessage.warning('Vendor ID 必须是 1..10 位十进制数字'); return; }
   saving.value = true;
   try {
-    const profileValues = Object.values(macTriggerProfile);
-    if (macTriggerProfileEnabled.value && profileValues.some(value => !value.trim())) { ElMessage.warning('MAC-Trigger wire/message profile ID 和版本均为必填'); return; }
-    await createNasDevice({ ...form, addresses: form.addresses.map(item => ({ ...item })), macTriggerProfile: macTriggerProfileEnabled.value ? { ...macTriggerProfile } : undefined }); ElMessage.success('NAS 已创建'); createVisible.value = false; await getList(); }
+    await createNasDevice({ ...form, addresses: form.addresses.map(item => ({ ...item })) }); ElMessage.success('NAS 已创建'); createVisible.value = false; await getList(); }
   finally { saving.value = false; }
 }
 function openCoaProfile(row: NasDevice) {

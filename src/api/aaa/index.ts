@@ -73,24 +73,6 @@ export interface NasDevice {
   addresses: Array<{ endpointName: string; address: number[] | string; enabled: boolean }>;
   requireAccessMessageAuthenticator: boolean;
   coaCapabilityProfile?: NasCoaCapabilityProfile;
-  macTriggerProfileBinding?: NasMacTriggerProfile;
-}
-
-export interface NasMacTriggerProfile {
-  vendorProfileId: string;
-  vendorProfileVersion: string;
-  macTriggerProfileId: string;
-  macTriggerProfileVersion: string;
-}
-export interface NasDeviceCreate {
-  identity: string;
-  displayName: string;
-  vendorId: string;
-  modelId?: string;
-  accountingInterimIntervalMinutes?: number;
-  addresses: NasAddress[];
-  macTriggerProfile?: NasMacTriggerProfile;
-  requireAccessMessageAuthenticator: boolean;
 }
 
 export interface RadiusGroup {
