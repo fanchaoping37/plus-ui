@@ -6,6 +6,17 @@ export interface PortalNasIndex {
   portalUrl?: string | null;
 }
 
+export interface PortalMacTriggerProfile {
+  vendorProfileId: string;
+  vendorProfileVersion: string;
+  macTriggerProfileId: string;
+  macTriggerProfileVersion: string;
+}
+
+export interface PortalMacTriggerProfileForm extends PortalMacTriggerProfile {
+  enabled: boolean;
+}
+
 export interface PortalNasDevice {
   nasDeviceId: number;
   businessId: string;
@@ -16,6 +27,7 @@ export interface PortalNasDevice {
   portalVer: 1 | 2;
   portalDestinationIp?: string | null;
   portalSecretConfigured: boolean;
+  macTriggerProfileBinding?: PortalMacTriggerProfile | null;
   indexes: PortalNasIndex[];
 }
 

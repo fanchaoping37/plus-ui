@@ -1,8 +1,8 @@
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 
-import type { PortalNasDevice, PortalNasIndex, PortalNasIndexForm, PortalNasSecretGenerated } from './types';
-export type { PortalNasDevice, PortalNasIndex, PortalNasIndexForm, PortalNasSecretGenerated } from './types';
+import type { PortalNasDevice, PortalNasIndex, PortalNasIndexForm, PortalNasSecretGenerated, PortalMacTriggerProfileForm } from './types';
+export type { PortalNasDevice, PortalNasIndex, PortalNasIndexForm, PortalNasSecretGenerated, PortalMacTriggerProfile, PortalMacTriggerProfileForm } from './types';
 
 const root = '/portal/nas';
 
@@ -38,6 +38,14 @@ export const updatePortalNasProtocolVersion = (
   url: `${root}/${nasDeviceId}/protocol-version`,
   method: 'put',
   data: { expectedConfigVersion, portalVer }
+});
+
+export const updatePortalNasMacTriggerProfile = (
+  nasDeviceId: number, expectedConfigVersion: number, data: PortalMacTriggerProfileForm
+) => request({
+  url: `${root}/${nasDeviceId}/mac-trigger-profile`,
+  method: 'put',
+  data: { expectedConfigVersion, ...data }
 });
 
 export const generatePortalNasSecret = (nasDeviceId: number): AxiosPromise<PortalNasSecretGenerated> =>
