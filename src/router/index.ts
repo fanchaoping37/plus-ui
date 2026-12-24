@@ -122,6 +122,21 @@ export const dynamicRoutes: RouteRecordRaw[] = [
       { path: 'upstream', component: () => import('@/views/aaa/upstream/index.vue'), name: 'AaaUpstream', permissions: ['aaa:provider:secret:manage', 'aaa:upstream-dac:list'], meta: { title: '上游 RADIUS', icon: 'connection' } },
       { path: 'audit', component: () => import('@/views/aaa/audit/index.vue'), name: 'AaaAudit', permissions: ['aaa:audit:nas:list', 'aaa:audit:credential:list', 'aaa:audit:auth-config:list', 'aaa:coa-task-review:list', 'aaa:dynamic-auth-review:list', 'aaa:dynamic-auth-batch-review:list', 'aaa:accounting-delivery-review:list'], meta: { title: '安全审计与复核', icon: 'document' } }
     ]
+  },
+  {
+    path: '/portal',
+    component: Layout,
+    name: 'PortalManagement',
+    meta: { title: 'Portal 管理', icon: 'monitor' },
+    children: [
+      {
+        path: 'nas',
+        component: () => import('@/views/portal/nas/index.vue'),
+        name: 'PortalNasManagement',
+        permissions: ['portal:nas:list'],
+        meta: { title: 'Portal NAS 管理', icon: 'connection' }
+      }
+    ]
   }
 ];
 

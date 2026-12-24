@@ -70,9 +70,7 @@ export interface NasDevice {
   status: NasStatus;
   accountingInterimIntervalMinutes?: number;
   configVersion: number;
-  portalVer: 1 | 2;
   addresses: Array<{ endpointName: string; address: number[] | string; enabled: boolean }>;
-  secrets?: Array<{ protocol: string; version: number; lifecycleStatus: string }>;
   requireAccessMessageAuthenticator: boolean;
   coaCapabilityProfile?: NasCoaCapabilityProfile;
   macTriggerProfileBinding?: NasMacTriggerProfile;
@@ -90,7 +88,6 @@ export interface NasDeviceCreate {
   vendorId: string;
   modelId?: string;
   accountingInterimIntervalMinutes?: number;
-  portalVer?: 1 | 2;
   addresses: NasAddress[];
   macTriggerProfile?: NasMacTriggerProfile;
   requireAccessMessageAuthenticator: boolean;
@@ -264,8 +261,6 @@ export const getNasDevice = (nasDeviceId: number): AxiosPromise<NasDevice> =>
   request({ url: `${aaa}/nas/${nasDeviceId}`, method: 'get' });
 export const createNasDevice = (data: NasDeviceCreate): AxiosPromise<NasDevice> =>
   request({ url: `${aaa}/nas`, method: 'post', data });
-export const changeNasPortalVersion = (id: number, expectedConfigVersion: number, portalVer: 1 | 2) =>
-  request({ url: `${aaa}/nas/${id}/portal-version`, method: 'put', data: { expectedConfigVersion, portalVer } });
 export const changeNasStatus = (id: number, expectedConfigVersion: number, status: NasStatus) =>
   request({ url: `${aaa}/nas/${id}/status`, method: 'put', data: { expectedConfigVersion, status } });
 export const replaceNasAddresses = (id: number, expectedConfigVersion: number, addresses: NasAddress[]) =>
@@ -284,10 +279,6 @@ export const changeNasCoaCapabilityProfile = (
 });
 export const generateNasRadiusSecret = (id: number) =>
   request({ url: `${aaa}/nas/${id}/secrets/radius/generate`, method: 'post' });
-export const generateNasPortalClientSecret = (id: number) =>
-  request({ url: `${aaa}/nas/${id}/secrets/portal-client/generate`, method: 'post' });
-export const rotateNasPortalClientSecret = (id: number, secret: string) =>
-  request({ url: `${aaa}/nas/${id}/secrets/portal-client`, method: 'put', data: { secret }, headers: { repeatSubmit: false } });
 export const rotateNasRadiusSecret = (id: number, secret: string) =>
   request({ url: `${aaa}/nas/${id}/secrets/radius`, method: 'put', data: { secret }, headers: { repeatSubmit: false } });
 
