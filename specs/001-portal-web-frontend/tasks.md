@@ -1,10 +1,10 @@
 ## 2026-12-24 Portal NAS 管理独立化交付
 
-- [x] 新增 Portal NAS API types：`src/api/portal/nas/types.ts`。
-- [x] 新增 Portal NAS API helper：列表、系统公网基址、Index 增删改、目标 IP、协议版本、Secret 生成/轮换。
+- [x] 新增 Portal NAS API types：`src/api/portal/nas/types.ts`，包含 MAC-Trigger Profile binding DTO。
+- [x] 新增 Portal NAS API helper：列表、系统公网基址、Index 增删改、目标 IP、协议版本、MAC-Trigger Profile 绑定、Secret 生成/轮换。
 - [x] 新增独立 `/portal/nas` 页面与 Portal 管理动态路由；展示统一 NAS 设备、Portal IP、Secret 配置状态、协议版本、Index 和完整 URL。
 - [x] Index 名称不由前端填写；新增只提交认证模式和超时；删除前明确告知编号可回收及旧 URL 可能指向其他 NAS。
-- [x] AAA NAS 页面移除 Portal wire version 和 Portal Secret 控件；地址列表与编辑表单过滤 `portal-*` endpoint。
+- [x] AAA NAS 页面移除 Portal wire version、Portal Secret、MAC-Trigger Profile 控件；地址列表与编辑表单过滤 `portal-*` endpoint。
 - [ ] 静态核对页面字段与后端 DTO、权限菜单、异常响应和重复提交行为；确认所有 NAS 地址编辑流程不会覆盖 Portal 地址。
 - [ ] 不运行 pnpm、lint、类型检查、测试、构建、浏览器或 API 联调。
 

@@ -4,7 +4,7 @@
 
 - Portal 管理菜单、Controller/API、前端页面和权限独立于 AAA/RADIUS NAS 管理。
 - Portal NAS 页面只从现有统一 NAS 设备清单中选择设备，不创建第二套 NAS 设备实体。
-- Portal 专属配置包括 Portal Index、Portal Client 目标 IP、Portal Client Secret、Portal wire version、Index 认证模式/超时和系统级 Portal 服务公网基址。
+- Portal 专属配置包括 Portal Index、Portal Client 目标 IP、Portal Client Secret、Portal wire version、Index 认证模式/超时、MAC-Trigger Wire/Message Profile 绑定和系统级 Portal 服务公网基址。
 - RADIUS NAS 页面只管理 RADIUS 配置；不得显示/修改 Portal Secret、Portal wire version 或 `portal-*` 地址。RADIUS 地址替换 API 必须保留 Portal endpoint 地址。
 - 一台 NAS 可以绑定多个 Index；Index 全局唯一且只映射一个 NAS 和一个启用的 `portal-client` IP。
 - 新 Index 由后端自动分配 `indexvN`；删除后编号释放，后续创建复用最小空缺编号。前端不得填写或编辑 Index 名称。

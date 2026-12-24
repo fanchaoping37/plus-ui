@@ -4,7 +4,7 @@
 - API 统一走现有 `@/utils/request`，类型集中在 `src/api/portal/nas/types.ts`，请求函数位于 `src/api/portal/nas.ts`。
 - Portal NAS 页面从后端 `GET /portal/nas` 读取统一 NAS 设备和 Portal Index；新增 Index 时只提交 authMode/timeout，publicIndex 由后端分配。
 - Portal 服务公网基址通过 `GET/PUT /portal/nas/settings/base-url` 管理；每个 Index 显示后端返回的完整 Portal URL，可复制。
-- Portal IP、Portal wire version、Portal Client Secret 分别调用 Portal NAS 管理 API；Secret 仅在生成成功响应中一次性显示。
+- Portal IP、Portal wire version、Portal Client Secret、MAC-Trigger Wire/Message Profile 绑定分别调用 Portal NAS 管理 API；MAC-Trigger Profile 仅允许停用 NAS 修改，并显示当前绑定状态。Secret 仅在生成成功响应中一次性显示。
 - AAA NAS 页面移除 Portal wire version 和 Portal Secret 管理，列表/地址编辑过滤 `portal-*` endpoint；后端 RADIUS 地址替换保留既有 Portal 地址。
 - 删除 Index 前弹出可复用编号与旧 URL 可能重新指向其他 NAS 的警告；有效 Logout Ticket 由后端拒绝删除。
 - 不新增第二套 HTTP client、权限、CRUD、表格或弹窗基础设施；不运行 pnpm、lint、类型检查、测试、构建或 API 联调。
