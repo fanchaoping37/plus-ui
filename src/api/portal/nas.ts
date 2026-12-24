@@ -1,32 +1,8 @@
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 
-export interface PortalNasIndex {
-  publicIndex: string;
-  authMode: 'PAP' | 'CHAP';
-  timeoutMillis: number;
-  enabled: boolean;
-  portalUrl?: string;
-}
-
-export interface PortalNasDevice {
-  nasDeviceId: number;
-  businessId: string;
-  identity: string;
-  displayName: string;
-  status: 'ENABLED' | 'DISABLED';
-  configVersion: number;
-  portalVer: 1 | 2;
-  portalDestinationIp?: string;
-  portalSecretConfigured: boolean;
-  indexes: PortalNasIndex[];
-}
-
-export interface PortalNasIndexForm {
-  authMode: 'PAP' | 'CHAP';
-  timeoutMillis: number;
-  enabled?: boolean;
-}
+import type { PortalNasDevice, PortalNasIndex, PortalNasIndexForm, PortalNasSecretGenerated } from './types';
+export type { PortalNasDevice, PortalNasIndex, PortalNasIndexForm, PortalNasSecretGenerated } from './types';
 
 const root = '/portal/nas';
 
@@ -64,7 +40,7 @@ export const updatePortalNasProtocolVersion = (
   data: { expectedConfigVersion, portalVer }
 });
 
-export const generatePortalNasSecret = (nasDeviceId: number) =>
+export const generatePortalNasSecret = (nasDeviceId: number): AxiosPromise<PortalNasSecretGenerated> =>
   request({ url: `${root}/${nasDeviceId}/secret/generate`, method: 'post' });
 
 export const rotatePortalNasSecret = (nasDeviceId: number, secret: string) =>

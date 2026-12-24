@@ -1,0 +1,35 @@
+export interface PortalNasIndex {
+  publicIndex: string;
+  authMode: 'PAP' | 'CHAP';
+  timeoutMillis: number;
+  enabled: boolean;
+  portalUrl?: string | null;
+}
+
+export interface PortalNasDevice {
+  nasDeviceId: number;
+  businessId: string;
+  identity: string;
+  displayName: string;
+  status: 'ENABLED' | 'DISABLED';
+  configVersion: number;
+  portalVer: 1 | 2;
+  portalDestinationIp?: string | null;
+  portalSecretConfigured: boolean;
+  indexes: PortalNasIndex[];
+}
+
+export interface PortalNasIndexForm {
+  authMode: 'PAP' | 'CHAP';
+  timeoutMillis: number;
+  enabled?: boolean;
+}
+
+export interface PortalNasSecretGenerated {
+  binding: {
+    protocol: string;
+    version: number;
+    lifecycleStatus: string;
+  };
+  secret: string;
+}
