@@ -106,7 +106,7 @@
         </el-table-column>
         <el-table-column label="操作" fixed="right" width="300">
           <template #default="{ row }">
-            <el-button v-hasPermi="['portal:nas:device:edit']" link type="primary" @click="openAddressDialog(row)">目标 IP</el-button>
+            <el-button v-hasPermi="['portal:nas:device:edit']" link type="primary" :disabled="row.status !== 'DISABLED'" @click="openAddressDialog(row)">目标 IP</el-button>
             <el-button v-hasPermi="['portal:nas:device:edit']" link type="primary" :disabled="row.status !== 'DISABLED'" @click="openMacTriggerDialog(row)">MAC-Trigger</el-button>
             <el-button v-hasPermi="['portal:nas:device:edit']" link type="primary" :disabled="row.status !== 'DISABLED'" @click="openVersionDialog(row)">协议版本</el-button>
             <el-button v-hasPermi="['portal:nas:secret:rotate']" link type="primary" :disabled="row.status !== 'DISABLED'" @click="generateSecret(row)">生成 Secret</el-button>
@@ -139,7 +139,7 @@
     </el-dialog>
 
     <el-dialog v-model="addressVisible" title="Portal NAS 目标 IP" width="480px" destroy-on-close>
-      <el-alert title="该 IP 是 Portal 服务发送 Portal Client UDP 报文时使用的 NAS 目标地址；NAS 回包来源也必须与此地址配置一致。" type="info" :closable="false" class="mb-3" />
+      <el-alert title="该 IP 是 Portal 服务发送 Portal Client UDP 报文时使用的 NAS 目标地址；NAS 回包来源也必须与此地址配置一致。修改前必须先停用 NAS，避免影响正在进行的 Portal 交互。" type="warning" :closable="false" class="mb-3" />
       <el-form label-width="100px">
         <el-form-item label="NAS 目标 IP">
           <el-input v-model="addressForm" placeholder="IPv4 或 IPv6 字面地址" />
